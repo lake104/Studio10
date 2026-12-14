@@ -1,0 +1,12 @@
+{
+  "name": "studio10-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --format=iife --target=chrome120 --outfile=../host/Studio10.Host/wwwroot/app.js"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}

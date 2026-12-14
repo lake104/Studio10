@@ -1,0 +1,225 @@
+[
+  {
+    "id": "pure_commerce",
+    "name": "Pure Commerce (Default)",
+    "description": "White infinity cyclorama with a broad key and balanced fill.",
+    "transparentBackground": false,
+    "focalLengthMm": 65.0,
+    "colorManagement": { "viewTransform": "AgX", "look": "AgX - Punchy", "exposure": 0.15 },
+    "studio": {
+      "presetId": "pure_commerce",
+      "backdropType": "CYCLORAMA",
+      "wall": { "colorHex": "#F0F1F2", "gradientEnabled": false, "gradientTopHex": "#F0F1F2", "curvatureRadius": 1.2, "distanceFromCenter": 3.5, "roughness": 0.82 },
+      "floor": { "materialType": "MATTE_PAPER", "colorHex": "#E7E8EA", "roughness": 0.58, "specular": 0.25, "shadowCatcherOnly": false },
+      "hdri": { "enabled": false, "assetId": "", "strength": 0.4, "rotationDeg": 0.0 }
+    },
+    "lights": [
+      { "id": "key_top_softbox", "role": "KEY", "enabled": true, "shape": "RECTANGLE", "powerWatts": 900.0, "colorMode": "KELVIN", "kelvin": 5600, "colorHex": "#FFFFFF", "sizeX": 3.0, "sizeY": 2.4, "azimuthDeg": 0.0, "elevationDeg": 72.0, "distance": 3.2, "spreadDeg": 110.0 },
+      { "id": "fill_left", "role": "FILL", "enabled": true, "shape": "RECTANGLE", "powerWatts": 300.0, "colorMode": "KELVIN", "kelvin": 5500, "colorHex": "#FFFFFF", "sizeX": 2.0, "sizeY": 2.5, "azimuthDeg": -65.0, "elevationDeg": 28.0, "distance": 3.0, "spreadDeg": 120.0 },
+      { "id": "fill_right", "role": "FILL", "enabled": true, "shape": "RECTANGLE", "powerWatts": 100.0, "colorMode": "KELVIN", "kelvin": 5500, "colorHex": "#FFFFFF", "sizeX": 2.0, "sizeY": 2.5, "azimuthDeg": 65.0, "elevationDeg": 28.0, "distance": 3.0, "spreadDeg": 120.0 }
+    ]
+  },
+  {
+    "id": "soft_pastel_minimal",
+    "name": "Soft Pastel Minimal",
+    "description": "Pastel gradient cyclorama with a soft 45-degree key.",
+    "transparentBackground": false,
+    "focalLengthMm": 65.0,
+    "colorManagement": { "viewTransform": "AgX", "look": "AgX - Base Contrast", "exposure": 0.1 },
+    "studio": {
+      "presetId": "soft_pastel_minimal",
+      "backdropType": "CYCLORAMA",
+      "wall": { "colorHex": "#E7CFE1", "gradientEnabled": true, "gradientTopHex": "#B9C9E8", "curvatureRadius": 2.0, "distanceFromCenter": 4.0, "roughness": 0.88 },
+      "floor": { "materialType": "STUDIO_PLASTER", "colorHex": "#E7CFE1", "roughness": 0.66, "specular": 0.22, "shadowCatcherOnly": false },
+      "hdri": { "enabled": false, "assetId": "", "strength": 0.35, "rotationDeg": 0.0 }
+    },
+    "lights": [
+      { "id": "pastel_key", "role": "KEY", "enabled": true, "shape": "RECTANGLE", "powerWatts": 720.0, "colorMode": "KELVIN", "kelvin": 5400, "colorHex": "#FFFFFF", "sizeX": 2.6, "sizeY": 2.2, "azimuthDeg": 45.0, "elevationDeg": 42.0, "distance": 3.0, "spreadDeg": 110.0 },
+      { "id": "pastel_fill", "role": "FILL", "enabled": true, "shape": "DISK", "powerWatts": 220.0, "colorMode": "KELVIN", "kelvin": 6500, "colorHex": "#FFFFFF", "sizeX": 2.0, "sizeY": 2.0, "azimuthDeg": -50.0, "elevationDeg": 24.0, "distance": 3.6, "spreadDeg": 120.0 },
+      { "id": "pastel_rim", "role": "RIM", "enabled": true, "shape": "RECTANGLE", "powerWatts": 170.0, "colorMode": "KELVIN", "kelvin": 6000, "colorHex": "#FFFFFF", "sizeX": 1.8, "sizeY": 2.0, "azimuthDeg": 150.0, "elevationDeg": 35.0, "distance": 3.2, "spreadDeg": 100.0 }
+    ]
+  },
+  {
+    "id": "dark_tech_rim",
+    "name": "Dark Tech Rim",
+    "description": "Deep charcoal set with reflective flooring and crisp edge lights.",
+    "transparentBackground": false,
+    "focalLengthMm": 85.0,
+    "colorManagement": { "viewTransform": "AgX", "look": "AgX - Medium High Contrast", "exposure": 0.0 },
+    "studio": {
+      "presetId": "dark_tech_rim",
+      "backdropType": "CYCLORAMA",
+      "wall": { "colorHex": "#191B20", "gradientEnabled": true, "gradientTopHex": "#30343B", "curvatureRadius": 0.8, "distanceFromCenter": 3.0, "roughness": 0.78 },
+      "floor": { "materialType": "GLOSSY_ACRYLIC", "colorHex": "#111318", "roughness": 0.18, "specular": 0.8, "shadowCatcherOnly": false },
+      "hdri": { "enabled": false, "assetId": "", "strength": 0.3, "rotationDeg": 0.0 }
+    },
+    "lights": [
+      { "id": "rim_left", "role": "RIM", "enabled": true, "shape": "RECTANGLE", "powerWatts": 620.0, "colorMode": "KELVIN", "kelvin": 6500, "colorHex": "#FFFFFF", "sizeX": 0.35, "sizeY": 2.5, "azimuthDeg": -115.0, "elevationDeg": 28.0, "distance": 2.8, "spreadDeg": 42.0 },
+      { "id": "rim_right", "role": "RIM", "enabled": true, "shape": "RECTANGLE", "powerWatts": 650.0, "colorMode": "KELVIN", "kelvin": 7200, "colorHex": "#FFFFFF", "sizeX": 0.35, "sizeY": 2.5, "azimuthDeg": 115.0, "elevationDeg": 30.0, "distance": 2.8, "spreadDeg": 42.0 },
+      { "id": "tech_top", "role": "KEY", "enabled": true, "shape": "DISK", "powerWatts": 180.0, "colorMode": "KELVIN", "kelvin": 5600, "colorHex": "#FFFFFF", "sizeX": 1.2, "sizeY": 1.2, "azimuthDeg": 0.0, "elevationDeg": 80.0, "distance": 2.5, "spreadDeg": 75.0 },
+      { "id": "tech_front", "role": "FILL", "enabled": true, "shape": "RECTANGLE", "powerWatts": 80.0, "colorMode": "KELVIN", "kelvin": 5600, "colorHex": "#FFFFFF", "sizeX": 1.0, "sizeY": 1.5, "azimuthDeg": 10.0, "elevationDeg": 18.0, "distance": 3.2, "spreadDeg": 70.0 }
+    ]
+  },
+  {
+    "id": "warm_daylight",
+    "name": "Sunlight & Gobo",
+    "description": "Warm plaster and concrete tones with directional sunlight.",
+    "transparentBackground": false,
+    "focalLengthMm": 65.0,
+    "colorManagement": { "viewTransform": "AgX", "look": "AgX - Punchy", "exposure": 0.15 },
+    "studio": {
+      "presetId": "warm_daylight",
+      "backdropType": "CORNER",
+      "wall": { "colorHex": "#C9AE8B", "gradientEnabled": true, "gradientTopHex": "#E6D6BD", "curvatureRadius": 0.3, "distanceFromCenter": 4.0, "roughness": 0.9 },
+      "floor": { "materialType": "POLISHED_CONCRETE", "colorHex": "#8F877B", "roughness": 0.72, "specular": 0.28, "shadowCatcherOnly": false },
+      "hdri": { "enabled": false, "assetId": "", "strength": 0.35, "rotationDeg": 0.0 }
+    },
+    "lights": [
+      { "id": "sun_spot", "role": "KEY", "enabled": true, "shape": "SPOT", "powerWatts": 1200.0, "colorMode": "KELVIN", "kelvin": 4300, "colorHex": "#FFFFFF", "sizeX": 0.2, "sizeY": 0.2, "azimuthDeg": -40.0, "elevationDeg": 58.0, "distance": 4.5, "spreadDeg": 48.0 },
+      { "id": "warm_fill", "role": "FILL", "enabled": true, "shape": "RECTANGLE", "powerWatts": 180.0, "colorMode": "KELVIN", "kelvin": 5200, "colorHex": "#FFFFFF", "sizeX": 2.5, "sizeY": 2.0, "azimuthDeg": 125.0, "elevationDeg": 22.0, "distance": 3.5, "spreadDeg": 120.0 },
+      { "id": "sun_rim", "role": "RIM", "enabled": true, "shape": "SPOT", "powerWatts": 300.0, "colorMode": "KELVIN", "kelvin": 4800, "colorHex": "#FFFFFF", "sizeX": 0.2, "sizeY": 0.2, "azimuthDeg": 145.0, "elevationDeg": 38.0, "distance": 3.8, "spreadDeg": 36.0 }
+    ]
+  },
+  {
+    "id": "luxury_metal_glass",
+    "name": "Luxury Metal & Glass",
+    "description": "Dark gradient backdrop and narrow strips for reflective products.",
+    "transparentBackground": false,
+    "focalLengthMm": 100.0,
+    "colorManagement": { "viewTransform": "AgX", "look": "AgX - Medium High Contrast", "exposure": 0.05 },
+    "studio": {
+      "presetId": "luxury_metal_glass",
+      "backdropType": "CYCLORAMA",
+      "wall": { "colorHex": "#08090D", "gradientEnabled": true, "gradientTopHex": "#282A32", "curvatureRadius": 1.0, "distanceFromCenter": 3.2, "roughness": 0.8 },
+      "floor": { "materialType": "GLOSSY_ACRYLIC", "colorHex": "#111218", "roughness": 0.12, "specular": 0.92, "shadowCatcherOnly": false },
+      "hdri": { "enabled": false, "assetId": "", "strength": 0.25, "rotationDeg": 0.0 }
+    },
+    "lights": [
+      { "id": "strip_left", "role": "KEY", "enabled": true, "shape": "RECTANGLE", "powerWatts": 540.0, "colorMode": "KELVIN", "kelvin": 5200, "colorHex": "#FFFFFF", "sizeX": 0.28, "sizeY": 3.0, "azimuthDeg": -70.0, "elevationDeg": 25.0, "distance": 2.8, "spreadDeg": 55.0 },
+      { "id": "strip_right", "role": "RIM", "enabled": true, "shape": "RECTANGLE", "powerWatts": 620.0, "colorMode": "KELVIN", "kelvin": 6500, "colorHex": "#FFFFFF", "sizeX": 0.25, "sizeY": 3.0, "azimuthDeg": 75.0, "elevationDeg": 35.0, "distance": 2.6, "spreadDeg": 50.0 },
+      { "id": "luxury_top", "role": "KEY", "enabled": true, "shape": "RECTANGLE", "powerWatts": 240.0, "colorMode": "KELVIN", "kelvin": 4500, "colorHex": "#FFFFFF", "sizeX": 1.8, "sizeY": 0.45, "azimuthDeg": 0.0, "elevationDeg": 78.0, "distance": 2.4, "spreadDeg": 65.0 }
+    ]
+  },
+  {
+    "id": "gallery_pedestal",
+    "name": "Gallery Pedestal",
+    "description": "Gallery corner backdrop with a circular display plinth.",
+    "transparentBackground": false,
+    "focalLengthMm": 70.0,
+    "colorManagement": { "viewTransform": "AgX", "look": "AgX - Base Contrast", "exposure": 0.1 },
+    "studio": {
+      "presetId": "gallery_pedestal",
+      "backdropType": "PEDESTAL",
+      "wall": { "colorHex": "#D8D5D0", "gradientEnabled": true, "gradientTopHex": "#F1EFEB", "curvatureRadius": 0.6, "distanceFromCenter": 4.0, "roughness": 0.86 },
+      "floor": { "materialType": "STUDIO_PLASTER", "colorHex": "#C7C3BC", "roughness": 0.7, "specular": 0.25, "shadowCatcherOnly": false },
+      "hdri": { "enabled": false, "assetId": "", "strength": 0.4, "rotationDeg": 0.0 }
+    },
+    "lights": [
+      { "id": "gallery_spot", "role": "KEY", "enabled": true, "shape": "SPOT", "powerWatts": 850.0, "colorMode": "KELVIN", "kelvin": 4800, "colorHex": "#FFFFFF", "sizeX": 0.2, "sizeY": 0.2, "azimuthDeg": 10.0, "elevationDeg": 85.0, "distance": 3.0, "spreadDeg": 34.0 },
+      { "id": "gallery_fill", "role": "FILL", "enabled": true, "shape": "DISK", "powerWatts": 140.0, "colorMode": "KELVIN", "kelvin": 5600, "colorHex": "#FFFFFF", "sizeX": 2.0, "sizeY": 2.0, "azimuthDeg": -45.0, "elevationDeg": 30.0, "distance": 3.8, "spreadDeg": 120.0 },
+      { "id": "gallery_rim", "role": "RIM", "enabled": true, "shape": "RECTANGLE", "powerWatts": 180.0, "colorMode": "KELVIN", "kelvin": 6000, "colorHex": "#FFFFFF", "sizeX": 1.2, "sizeY": 1.8, "azimuthDeg": 145.0, "elevationDeg": 42.0, "distance": 3.0, "spreadDeg": 90.0 }
+    ]
+  },
+  {
+    "id": "cyber_neon",
+    "name": "Cyber Neon Studio",
+    "description": "Dark metallic set with cyan and magenta edge lighting.",
+    "transparentBackground": false,
+    "focalLengthMm": 65.0,
+    "colorManagement": { "viewTransform": "AgX", "look": "AgX - Punchy", "exposure": 0.0 },
+    "studio": {
+      "presetId": "cyber_neon",
+      "backdropType": "CYCLORAMA",
+      "wall": { "colorHex": "#10131B", "gradientEnabled": true, "gradientTopHex": "#22283A", "curvatureRadius": 1.0, "distanceFromCenter": 3.5, "roughness": 0.54 },
+      "floor": { "materialType": "BRUSHED_METAL", "colorHex": "#151823", "roughness": 0.3, "specular": 0.72, "shadowCatcherOnly": false },
+      "hdri": { "enabled": false, "assetId": "", "strength": 0.25, "rotationDeg": 0.0 }
+    },
+    "lights": [
+      { "id": "neon_cyan", "role": "RIM", "enabled": true, "shape": "RECTANGLE", "powerWatts": 520.0, "colorMode": "RGB", "kelvin": 7000, "colorHex": "#00D9FF", "sizeX": 0.3, "sizeY": 2.6, "azimuthDeg": -110.0, "elevationDeg": 27.0, "distance": 2.8, "spreadDeg": 48.0 },
+      { "id": "neon_magenta", "role": "RIM", "enabled": true, "shape": "RECTANGLE", "powerWatts": 560.0, "colorMode": "RGB", "kelvin": 6500, "colorHex": "#FF168F", "sizeX": 0.3, "sizeY": 2.6, "azimuthDeg": 110.0, "elevationDeg": 30.0, "distance": 2.8, "spreadDeg": 48.0 },
+      { "id": "neon_top", "role": "KEY", "enabled": true, "shape": "DISK", "powerWatts": 180.0, "colorMode": "KELVIN", "kelvin": 7200, "colorHex": "#FFFFFF", "sizeX": 1.3, "sizeY": 1.3, "azimuthDeg": 0.0, "elevationDeg": 78.0, "distance": 2.6, "spreadDeg": 80.0 },
+      { "id": "neon_front", "role": "FILL", "enabled": true, "shape": "RECTANGLE", "powerWatts": 90.0, "colorMode": "RGB", "kelvin": 6500, "colorHex": "#8AA6FF", "sizeX": 1.0, "sizeY": 1.4, "azimuthDeg": 5.0, "elevationDeg": 16.0, "distance": 3.0, "spreadDeg": 80.0 }
+    ]
+  },
+  {
+    "id": "transparent_shadow",
+    "name": "Transparent Shadow",
+    "description": "Transparent output with a Cycles shadow-catcher floor.",
+    "transparentBackground": true,
+    "focalLengthMm": 65.0,
+    "colorManagement": { "viewTransform": "AgX", "look": "AgX - Base Contrast", "exposure": 0.1 },
+    "studio": {
+      "presetId": "transparent_shadow",
+      "backdropType": "SHADOW_CATCHER",
+      "wall": { "colorHex": "#FFFFFF", "gradientEnabled": false, "gradientTopHex": "#FFFFFF", "curvatureRadius": 1.2, "distanceFromCenter": 3.5, "roughness": 0.85 },
+      "floor": { "materialType": "MATTE_PAPER", "colorHex": "#FFFFFF", "roughness": 0.62, "specular": 0.25, "shadowCatcherOnly": true },
+      "hdri": { "enabled": false, "assetId": "", "strength": 0.35, "rotationDeg": 0.0 }
+    },
+    "lights": [
+      { "id": "transparent_key", "role": "KEY", "enabled": true, "shape": "RECTANGLE", "powerWatts": 680.0, "colorMode": "KELVIN", "kelvin": 5600, "colorHex": "#FFFFFF", "sizeX": 2.5, "sizeY": 2.2, "azimuthDeg": 40.0, "elevationDeg": 45.0, "distance": 3.0, "spreadDeg": 110.0 },
+      { "id": "transparent_fill", "role": "FILL", "enabled": true, "shape": "DISK", "powerWatts": 230.0, "colorMode": "KELVIN", "kelvin": 6000, "colorHex": "#FFFFFF", "sizeX": 2.0, "sizeY": 2.0, "azimuthDeg": -60.0, "elevationDeg": 28.0, "distance": 3.4, "spreadDeg": 120.0 },
+      { "id": "transparent_rim", "role": "RIM", "enabled": true, "shape": "RECTANGLE", "powerWatts": 260.0, "colorMode": "KELVIN", "kelvin": 6500, "colorHex": "#FFFFFF", "sizeX": 1.8, "sizeY": 2.0, "azimuthDeg": 145.0, "elevationDeg": 35.0, "distance": 3.0, "spreadDeg": 100.0 }
+    ]
+  },
+  {
+    "id": "glass_floor",
+    "name": "Glass Floor",
+    "description": "Clear glass slab over a dark base, with strip lights for reflections.",
+    "transparentBackground": false,
+    "focalLengthMm": 70.0,
+    "colorManagement": { "viewTransform": "AgX", "look": "AgX - Medium High Contrast", "exposure": 0.05 },
+    "studio": {
+      "presetId": "glass_floor",
+      "backdropType": "CYCLORAMA",
+      "wall": { "colorHex": "#14161C", "gradientEnabled": true, "gradientTopHex": "#323846", "curvatureRadius": 1.4, "distanceFromCenter": 3.6, "roughness": 0.74 },
+      "floor": { "materialType": "GLASS", "colorHex": "#D5E3F2", "roughness": 0.03, "specular": 0.55, "shadowCatcherOnly": false },
+      "hdri": { "enabled": false, "assetId": "", "strength": 0.25, "rotationDeg": 0.0 }
+    },
+    "lights": [
+      { "id": "glass_strip_left", "role": "KEY", "enabled": true, "shape": "RECTANGLE", "powerWatts": 560.0, "colorMode": "KELVIN", "kelvin": 5600, "colorHex": "#FFFFFF", "sizeX": 0.28, "sizeY": 2.8, "azimuthDeg": -72.0, "elevationDeg": 22.0, "distance": 2.7, "spreadDeg": 52.0 },
+      { "id": "glass_strip_right", "role": "RIM", "enabled": true, "shape": "RECTANGLE", "powerWatts": 620.0, "colorMode": "KELVIN", "kelvin": 6800, "colorHex": "#FFFFFF", "sizeX": 0.24, "sizeY": 2.8, "azimuthDeg": 74.0, "elevationDeg": 28.0, "distance": 2.6, "spreadDeg": 48.0 },
+      { "id": "glass_top", "role": "KEY", "enabled": true, "shape": "RECTANGLE", "powerWatts": 280.0, "colorMode": "KELVIN", "kelvin": 5000, "colorHex": "#FFFFFF", "sizeX": 2.2, "sizeY": 0.4, "azimuthDeg": 8.0, "elevationDeg": 76.0, "distance": 2.4, "spreadDeg": 70.0 },
+      { "id": "glass_fill", "role": "FILL", "enabled": true, "shape": "DISK", "powerWatts": 90.0, "colorMode": "KELVIN", "kelvin": 5600, "colorHex": "#FFFFFF", "sizeX": 1.4, "sizeY": 1.4, "azimuthDeg": 12.0, "elevationDeg": 18.0, "distance": 3.2, "spreadDeg": 90.0 }
+    ]
+  },
+  {
+    "id": "mirror_floor",
+    "name": "Mirror Floor",
+    "description": "True mirror floor with crisp studio reflections and soft gradient backdrop.",
+    "transparentBackground": false,
+    "focalLengthMm": 75.0,
+    "colorManagement": { "viewTransform": "AgX", "look": "AgX - Medium High Contrast", "exposure": 0.05 },
+    "studio": {
+      "presetId": "mirror_floor",
+      "backdropType": "CYCLORAMA",
+      "wall": { "colorHex": "#12151C", "gradientEnabled": true, "gradientTopHex": "#2C3342", "curvatureRadius": 1.4, "distanceFromCenter": 3.8, "roughness": 0.78 },
+      "floor": { "materialType": "MIRROR", "colorHex": "#E8EDF5", "roughness": 0.01, "specular": 1.0, "shadowCatcherOnly": false },
+      "hdri": { "enabled": false, "assetId": "", "strength": 0.25, "rotationDeg": 0.0 }
+    },
+    "lights": [
+      { "id": "mirror_key", "role": "KEY", "enabled": true, "shape": "RECTANGLE", "powerWatts": 760.0, "colorMode": "KELVIN", "kelvin": 5600, "colorHex": "#FFFFFF", "sizeX": 2.4, "sizeY": 1.8, "azimuthDeg": -35.0, "elevationDeg": 58.0, "distance": 3.0, "spreadDeg": 85.0 },
+      { "id": "mirror_rim", "role": "RIM", "enabled": true, "shape": "RECTANGLE", "powerWatts": 540.0, "colorMode": "KELVIN", "kelvin": 6500, "colorHex": "#FFFFFF", "sizeX": 0.4, "sizeY": 2.8, "azimuthDeg": 110.0, "elevationDeg": 32.0, "distance": 2.8, "spreadDeg": 55.0 },
+      { "id": "mirror_fill", "role": "FILL", "enabled": true, "shape": "DISK", "powerWatts": 180.0, "colorMode": "KELVIN", "kelvin": 5400, "colorHex": "#FFFFFF", "sizeX": 1.8, "sizeY": 1.8, "azimuthDeg": 48.0, "elevationDeg": 24.0, "distance": 3.4, "spreadDeg": 110.0 }
+    ]
+  },
+  {
+    "id": "brick_studio",
+    "name": "Brick Studio",
+    "description": "Warm industrial loft brick walls with concrete flooring and directional studio light.",
+    "transparentBackground": false,
+    "focalLengthMm": 65.0,
+    "colorManagement": { "viewTransform": "AgX", "look": "AgX - Punchy", "exposure": 0.1 },
+    "studio": {
+      "presetId": "brick_studio",
+      "backdropType": "BRICK_WALL",
+      "wall": { "colorHex": "#8C4A38", "gradientEnabled": false, "gradientTopHex": "#6E3526", "curvatureRadius": 0.4, "distanceFromCenter": 3.2, "roughness": 0.86 },
+      "floor": { "materialType": "POLISHED_CONCRETE", "colorHex": "#524E4A", "roughness": 0.42, "specular": 0.35, "shadowCatcherOnly": false },
+      "hdri": { "enabled": false, "assetId": "", "strength": 0.3, "rotationDeg": 0.0 }
+    },
+    "lights": [
+      { "id": "brick_key", "role": "KEY", "enabled": true, "shape": "SPOT", "powerWatts": 1100.0, "colorMode": "KELVIN", "kelvin": 4500, "colorHex": "#FFFFFF", "sizeX": 0.3, "sizeY": 0.3, "azimuthDeg": -42.0, "elevationDeg": 52.0, "distance": 3.8, "spreadDeg": 54.0 },
+      { "id": "brick_fill", "role": "FILL", "enabled": true, "shape": "RECTANGLE", "powerWatts": 240.0, "colorMode": "KELVIN", "kelvin": 5600, "colorHex": "#FFFFFF", "sizeX": 2.4, "sizeY": 2.0, "azimuthDeg": 68.0, "elevationDeg": 26.0, "distance": 3.4, "spreadDeg": 115.0 },
+      { "id": "brick_rim", "role": "RIM", "enabled": true, "shape": "RECTANGLE", "powerWatts": 320.0, "colorMode": "KELVIN", "kelvin": 6200, "colorHex": "#FFFFFF", "sizeX": 0.6, "sizeY": 2.4, "azimuthDeg": 140.0, "elevationDeg": 36.0, "distance": 3.0, "spreadDeg": 68.0 }
+    ]
+  }
+]

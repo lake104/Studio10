@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-verify:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate Python worker syntax
+        run: python -m py_compile engine/worker_server.py
+
+      - name: Validate built-in preset catalog JSON
+        shell: pwsh
+        run: |
+          $presets = Get-Content -LiteralPath host/Studio10.Host/Presets/studio_presets.json -Raw | ConvertFrom-Json
+          if ($presets.Count -lt 1) { throw "Preset catalog is empty." }
+          Write-Host "Validated $($presets.Count) studio presets."
+
+      - name: Install UI dependencies & build bundle
+        run: |
+          npm ci --prefix ui
+          npm run build --prefix ui
+
+      - name: Build Studio10 Host (Release)
+        run: dotnet build Studio10.sln --configuration Release

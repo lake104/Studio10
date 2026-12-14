@@ -1,0 +1,18 @@
+<Window x:Class="Studio10.Host.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Studio10" Width="1600" Height="1000"
+        MinWidth="1160" MinHeight="700"
+        Background="#121316"
+        AllowDrop="True"
+        Loaded="Window_Loaded"
+        Closed="Window_Closed"
+        PreviewDragOver="Window_PreviewDragOver"
+        PreviewDrop="Window_PreviewDrop">
+    <Grid Background="#121316">
+        <wv2:WebView2 x:Name="Browser"
+                      AllowExternalDrop="True"
+                      DefaultBackgroundColor="#121316" />
+    </Grid>
+</Window>

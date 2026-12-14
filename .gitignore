@@ -1,0 +1,35 @@
+# Build outputs
+**/bin/
+**/obj/
+dist/
+*.tmp
+
+# Node / Web UI
+ui/node_modules/
+npm-debug.log*
+
+# Python
+**/__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Bundled large runtimes & optional local assets (downloaded/staged outside Git)
+engine/blender/
+engine/assets/hdri/
+
+# Local test / scratch artifacts
+_probe_*
+*.log
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln.docstates
+Thumbs.db
+.DS_Store
+

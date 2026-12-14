@@ -1,0 +1,112 @@
+name: Release Windows Single-File EXE
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 1.0.0)"
+        required: true
+        default: "1.0.0"
+      blender_version:
+        description: "Blender 4.2 LTS version (leave empty for latest 4.2.x)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release version
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $raw = "${{ github.event.inputs.version }}"
+          } else {
+            $raw = "${{ github.ref_name }}"
+          }
+          $clean = $raw.TrimStart("v", "V")
+          if ($clean -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Release tag/version must be semver (e.g. v1.0.0). Got: $raw"
+          }
+          "version=$clean" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=v$clean" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build Web UI bundle
+        run: |
+          npm ci --prefix ui
+          npm run build --prefix ui
+
+      - name: Download & extract Blender 4.2 LTS (Windows x64 portable)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $baseUrl = "https://download.blender.org/release/Blender4.2/"
+          $requested = "${{ github.event.inputs.blender_version }}".Trim()
+          if ([string]::IsNullOrWhiteSpace($requested)) {
+            $html = (Invoke-WebRequest -Uri $baseUrl -UseBasicParsing).Content
+            $matches = [regex]::Matches($html, 'blender-(4\.2\.\d+)-windows-x64\.zip')
+            if ($matches.Count -eq 0) {
+              throw "Could not discover Blender 4.2 LTS windows-x64 zip from $baseUrl"
+            }
+            $latest = $matches |
+              ForEach-Object { [version]$_.Groups[1].Value } |
+              Sort-Object -Descending |
+              Select-Object -First 1
+            $requested = $latest.ToString()
+          }
+          $zipName = "blender-$requested-windows-x64.zip"
+          $zipUrl = "$baseUrl$zipName"
+          $zipPath = Join-Path $env:RUNNER_TEMP $zipName
+          $extractDir = Join-Path $env:RUNNER_TEMP "blender-extract"
+          Write-Host "Downloading $zipUrl ..."
+          Invoke-WebRequest -Uri $zipUrl -OutFile $zipPath -UseBasicParsing
+          Expand-Archive -LiteralPath $zipPath -DestinationPath $extractDir -Force
+          $innerDir = Get-ChildItem -LiteralPath $extractDir -Directory | Select-Object -First 1
+          if (-not $innerDir) { throw "Extracted Blender directory not found." }
+          New-Item -ItemType Directory -Path "engine" -Force | Out-Null
+          if (Test-Path -LiteralPath "engine/blender") {
+            Remove-Item -LiteralPath "engine/blender" -Recurse -Force
+          }
+          Move-Item -LiteralPath $innerDir.FullName -Destination "engine/blender"
+          if (-not (Test-Path -LiteralPath "engine/blender/blender.exe")) {
+            throw "engine/blender/blender.exe was not found after extraction."
+          }
+          Write-Host "Staged Blender $requested at engine/blender."
+
+      - name: Package Studio10.exe
+        shell: pwsh
+        run: |
+          .\tools\publish-single-exe.ps1 -Version "${{ steps.meta.outputs.version }}" -Force -SkipUiBuild
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Studio10 ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            dist/Studio10.exe
+            dist/Studio10.exe.sha256

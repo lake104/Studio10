@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Studio10</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <main class="workspace">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Studio10 home"><span class="brand-mark">S</span><span>STUDIO<span class="brand-muted">10</span></span></a>
+      <div class="topbar-divider"></div>
+      <button id="openFile" class="button button-secondary" type="button"><span class="button-icon">＋</span> 파일 열기</button>
+      <button id="openSceneButton" class="button button-quiet" type="button" title=".s10 장면 패키지 열기">📂 씬 열기</button>
+      <button id="saveSceneButton" class="button button-quiet" type="button" disabled title="다중 모델 + 배치 + 조명 + 카메라를 .s10 하나로 저장">💾 씬 저장</button>
+      <div class="top-control">
+        <label for="aspectRatio">종횡비</label>
+        <select id="aspectRatio" aria-label="종횡비">
+          <option value="1:1">1:1</option>
+          <option value="4:5">4:5</option>
+          <option value="16:9">16:9</option>
+          <option value="9:16">9:16</option>
+        </select>
+      </div>
+      <button id="toggleAdvanced" class="button button-quiet advanced-toggle" type="button" aria-controls="advancedPanel" aria-expanded="false">
+        <span aria-hidden="true">⚙</span><span id="advancedToggleLabel">고급 설정</span>
+      </button>
+      <div class="top-spacer"></div>
+      <div class="render-time"><span class="status-dot"></span><span id="renderTimer">00.0s</span></div>
+      <button id="openBatchButton" class="button button-secondary" type="button" disabled title="다각도 × 다중 프리셋 일괄 렌더링 및 룩북 생성">⊞ 배치 / 룩북</button>
+      <button id="draftRenderButton" class="button button-secondary" type="button" disabled title="빠른 Cycles 드래프트 프리뷰 (50% 해상도 · 저샘플)">⚡ 드래프트</button>
+      <button id="renderButton" class="button button-primary" type="button" disabled><span class="render-glyph">▶</span> RENDER <kbd>SPACE</kbd></button>
+    </header>
+
+    <section class="main-layout">
+      <aside class="left-panel panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">LOOK DEVELOPMENT</p><h1>스튜디오</h1></div>
+          <div class="heading-actions">
+            <button id="quickCopyS10" class="icon-button" type="button" title="현재 스튜디오 설정 S10:// 링크 복사">🔗</button>
+            <button id="quickPasteS10" class="icon-button" type="button" title="클립보드 S10:// 프리셋 링크 붙여넣기">📋</button>
+            <span id="presetCount" class="count-pill">0</span>
+          </div>
+        </div>
+        <div class="tab-row" role="tablist">
+          <button class="tab-button active" data-tab="presets" role="tab" aria-selected="true">프리셋</button>
+          <button class="tab-button" data-tab="custom" role="tab" aria-selected="false">내 프리셋</button>
+        </div>
+        <div id="presetView" class="left-scroll">
+          <div class="section-caption">BUILT-IN COLLECTION</div>
+          <div id="presetList" class="preset-list"></div>
+        </div>
+        <div id="customView" class="left-scroll hidden">
+          <div class="custom-actions">
+            <button id="savePreset" class="button button-secondary small" type="button">현재 설정 저장</button>
+            <button id="loadPreset" class="button button-quiet small" type="button">.s10preset 불러오기</button>
+            <button id="copyS10Link" class="button button-quiet small" type="button" title="현재 설정을 S10:// 링크로 복사">🔗 S10:// 복사</button>
+            <button id="pasteS10Link" class="button button-quiet small" type="button" title="클립보드의 S10:// 링크 적용">📋 S10:// 붙여넣기</button>
+          </div>
+          <div class="section-caption">MY PRESETS</div>
+          <div id="customPresetList" class="preset-list"></div>
+          <p class="empty-note" id="customEmpty">저장한 프리셋이 여기에 표시됩니다.</p>
+        </div>
+        <footer class="left-footer"><span class="footer-led"></span> LOCAL CPU RENDER</footer>
+      </aside>
+
+      <section class="center-panel">
+        <div class="viewport-toolbar">
+          <div class="view-tabs" role="tablist" aria-label="뷰 모드">
+            <button class="view-tab active" data-view="preview" type="button">3D 프리뷰</button>
+            <button class="view-tab" data-view="render" type="button">최종 렌더</button>
+            <button class="view-tab" data-view="compare" type="button">비교</button>
+            <button class="view-tab" data-view="lookbook" type="button">룩북</button>
+          </div>
+          <div class="toolbar-spacer"></div>
+          <div class="transform-tools" aria-label="변형 기즈모 모드">
+            <button id="gizmoTranslate" class="icon-button selected" data-gizmo="translate" title="이동 기즈모 (좌클릭 / G)">✥ 이동</button>
+            <button id="gizmoRotate" class="icon-button" data-gizmo="rotate" title="회전 기즈모 (우클릭 / R)">↻ 회전</button>
+          </div>
+          <div class="toolbar-divider"></div>
+          <div class="camera-tools" aria-label="카메라 프리셋">
+            <button class="icon-button" data-camera="front" title="정면">FRONT</button>
+            <button class="icon-button selected" data-camera="threeQuarter" title="3/4 뷰">3/4</button>
+            <button class="icon-button" data-camera="top" title="탑 뷰">TOP</button>
+            <button class="icon-button" data-camera="reset" title="카메라 리셋">↺</button>
+          </div>
+          <div class="toolbar-divider"></div>
+          <select id="exportFormat" class="export-format" aria-label="내보내기 형식">
+            <option value="PNG">PNG</option>
+            <option value="WEBP">WebP</option>
+          </select>
+          <button id="saveImage" class="icon-button export-button" title="PNG/WebP 저장">내보내기</button>
+          <button id="copyImage" class="icon-button export-button" title="클립보드 복사 (Ctrl+C)">복사</button>
+        </div>
+
+        <div id="viewport" class="viewport" tabindex="0">
+          <div id="threeMount" class="viewport-layer"></div>
+          <div id="renderLayer" class="viewport-layer render-layer hidden">
+            <img id="renderImage" alt="Cycles 렌더 결과">
+            <video id="renderVideo" class="render-video hidden" controls loop playsinline></video>
+          </div>
+          <div id="compareLayer" class="viewport-layer compare-layer hidden">
+            <div class="compare-preview" id="comparePreview"></div>
+            <img id="compareImage" class="compare-image" alt="렌더 결과 비교">
+            <span class="compare-label left-label">PREVIEW</span>
+            <span class="compare-label right-label">CYCLES</span>
+            <input id="compareSlider" class="compare-slider" type="range" min="0" max="100" value="50" aria-label="비교 분할 위치">
+          </div>
+          <div id="lookbookLayer" class="viewport-layer lookbook-layer hidden">
+            <div class="lookbook-bar">
+              <span id="lookbookSummary">아직 생성된 룩북이 없습니다. ⊞ 배치 / 룩북을 실행하세요.</span>
+              <div class="lookbook-actions">
+                <button id="saveLookbookSheet" class="button button-secondary small" type="button" disabled>룩북 시트 저장 (PNG)</button>
+                <button id="saveBatchFolder" class="button button-quiet small" type="button" disabled>개별 컷 폴더 저장</button>
+              </div>
+            </div>
+            <div class="lookbook-stage"><img id="lookbookSheetImage" class="hidden" alt="룩북 컨택트 시트"></div>
+          </div>
+          <div id="dropOverlay" class="drop-overlay hidden">
+            <div class="drop-card"><span class="drop-icon">⇧</span><strong>여기에 3D 모델 / 씬 파일을 놓으세요</strong><span>GLB · GLTF · FBX · OBJ · STL · PLY · DAE · USD · BLEND · S10</span></div>
+          </div>
+          <div id="emptyState" class="empty-state">
+            <div class="empty-orbit"><span class="orbit-dot"></span><span class="orbit-core">S</span></div>
+            <strong>제품 모델을 불러오세요</strong>
+            <span>3D 모델 파일을 열거나 이 영역으로 드래그하세요.</span>
+            <button id="emptyOpenFile" class="button button-secondary" type="button">파일 선택</button>
+          </div>
+          <div class="viewport-hud top-left"><span class="hud-dot"></span><span id="assetLabel">NO MODEL LOADED</span></div>
+          <div class="viewport-hud bottom-left"><span id="cameraReadout">65 mm · 1:1</span><span class="hud-divider"></span><span id="triangleReadout">— TRIANGLES</span></div>
+          <div id="renderProgress" class="render-progress hidden">
+            <div class="progress-ring"><span id="progressPercent">0%</span></div>
+            <strong id="progressStage">Cycles CPU 렌더링 중</strong>
+            <span id="progressElapsed">00.0s</span>
+            <button id="cancelRender" class="button button-secondary small" type="button">렌더 취소</button>
+          </div>
+          <div id="toast" class="toast hidden"></div>
+        </div>
+        <div id="miniTimeline" class="mini-timeline hidden" aria-label="애니메이션 미니 타임라인">
+          <button id="animPlayToggle" class="button button-secondary small timeline-play" type="button">▶ 재생</button>
+          <div class="timeline-range">
+            <span class="timeline-label">프레임</span>
+            <input id="animStartFrame" class="timeline-number" type="number" min="0" value="1" aria-label="시작 프레임">
+            <span class="timeline-tilde">~</span>
+            <input id="animEndFrame" class="timeline-number" type="number" min="1" value="60" aria-label="끝 프레임">
+            <span id="animFpsBadge" class="timeline-badge">24 FPS</span>
+          </div>
+          <label class="timeline-select-wrap">
+            <span>스텝</span>
+            <select id="animFrameStep" class="timeline-select" aria-label="프레임 스텝">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="4">4</option>
+            </select>
+          </label>
+          <label class="timeline-select-wrap">
+            <span>출력</span>
+            <select id="animOutputFormat" class="timeline-select format" aria-label="애니메이션 출력 포맷">
+              <option value="MP4">MP4 (H.264)</option>
+              <option value="PNG_SEQUENCE">PNG 시퀀스 (투명)</option>
+            </select>
+          </label>
+        </div>
+        <div class="viewport-caption"><span><span class="key-hint">모델 좌클릭</span> 이동 <span class="key-hint">모델 우클릭</span> 회전 <span class="key-hint">배경 DRAG</span> 카메라 <span class="key-hint">SCROLL</span> 줌</span><span id="modelDimensions">—</span></div>
+      </section>
+
+      <aside id="advancedPanel" class="right-panel panel hidden" aria-label="고급 설정">
+        <div class="panel-heading inspector-heading">
+          <div><p class="eyebrow">ADVANCED CONTROLS</p><h2>고급 설정</h2></div>
+          <button id="resetControls" class="icon-button reset-control" title="현재 프리셋 기본값으로 초기화">↺ 초기화</button>
+        </div>
+        <div class="inspector-scroll">
+          <details class="inspector-section" open>
+            <summary><span class="summary-icon">❖</span><span>모델 배치 &amp; 변형 <span id="modelCount" class="inline-count">0</span></span><span class="summary-chevron">⌄</span></summary>
+            <div class="section-content">
+              <div id="modelList" class="model-list"><p class="empty-note">불러온 모델이 없습니다.</p></div>
+              <div class="dual-field">
+                <button id="addModelButton" class="button button-quiet small" type="button">＋ 모델 추가</button>
+                <button id="clearModelsButton" class="button button-quiet small" type="button">전체 비우기</button>
+              </div>
+              <div class="transform-group">
+                <div class="transform-header"><span>위치 (XYZ)</span><button id="resetModelPos" class="icon-button reset-control" type="button">↺ 원점</button></div>
+                <label class="range-field"><span>X 위치 <output id="modelPosXValue">0.00 m</output></span><input id="modelPosX" type="range" min="-5" max="5" step="0.01" value="0"></label>
+                <label class="range-field"><span>Y 위치 <output id="modelPosYValue">0.00 m</output></span><input id="modelPosY" type="range" min="-5" max="5" step="0.01" value="0"></label>
+                <label class="range-field"><span>Z 위치 <output id="modelPosZValue">0.00 m</output></span><input id="modelPosZ" type="range" min="-5" max="5" step="0.01" value="0"></label>
+              </div>
+              <div class="transform-group">
+                <div class="transform-header"><span>회전 (XYZ)</span><button id="resetModelRot" class="icon-button reset-control" type="button">↺ 0°</button></div>
+                <label class="range-field"><span>X 회전 <output id="modelRotXValue">0°</output></span><input id="modelRotX" type="range" min="-180" max="180" step="1" value="0"></label>
+                <label class="range-field"><span>Y 회전 <output id="modelRotYValue">0°</output></span><input id="modelRotY" type="range" min="-180" max="180" step="1" value="0"></label>
+                <label class="range-field"><span>Z 회전 <output id="modelRotZValue">0°</output></span><input id="modelRotZ" type="range" min="-180" max="180" step="1" value="0"></label>
+              </div>
+            </div>
+          </details>
+
+          <details class="inspector-section" open>
+            <summary><span class="summary-icon">◒</span><span>스튜디오 &amp; 배경</span><span class="summary-chevron">⌄</span></summary>
+            <div class="section-content">
+              <label class="field-label" for="backdropType">배경 유형</label>
+              <select id="backdropType">
+                <option value="CYCLORAMA">인피니티 호리존</option>
+                <option value="CORNER">코너 스튜디오</option>
+                <option value="BRICK_WALL">벽돌 스튜디오</option>
+                <option value="FLOOR_ONLY">평면 스튜디오</option>
+                <option value="PEDESTAL">단상 / 갤러리</option>
+                <option value="SHADOW_CATCHER">투명 Shadow Catcher</option>
+              </select>
+              <div class="dual-field">
+                <label class="range-field"><span>곡률 반경 <output id="curvatureValue">1.2 m</output></span><input id="curvature" type="range" min="0.1" max="3" step="0.1"></label>
+                <label class="range-field"><span>벽면 거리 <output id="distanceValue">3.5 m</output></span><input id="backdropDistance" type="range" min="1.5" max="8" step="0.1"></label>
+              </div>
+              <div class="color-row">
+                <label class="color-field"><span>벽 컬러</span><input id="wallColor" type="color"></label>
+                <label class="color-field"><span>상단 컬러</span><input id="wallTopColor" type="color"></label>
+              </div>
+              <label class="check-field"><input id="gradientEnabled" type="checkbox"><span>수직 그라데이션 사용</span></label>
+              <label class="field-label" for="floorMaterial">바닥 재질</label>
+              <select id="floorMaterial">
+                <option value="MATTE_PAPER">매트 페이퍼</option>
+                <option value="STUDIO_PLASTER">스튜디오 플라스터</option>
+                <option value="POLISHED_CONCRETE">폴리싱 콘크리트</option>
+                <option value="GLOSSY_ACRYLIC">글로시 아크릴</option>
+                <option value="BRUSHED_METAL">브러시드 메탈</option>
+                <option value="WOOD_FLOOR">우드 플로어</option>
+                <option value="GLASS">유리 바닥</option>
+                <option value="MIRROR">거울 바닥</option>
+                <option value="BRICK">벽돌</option>
+              </select>
+              <label class="range-field"><span>거칠기 <output id="roughnessValue">0.45</output></span><input id="floorRoughness" type="range" min="0" max="1" step="0.01"></label>
+              <label class="range-field"><span>반사 강도 <output id="specularValue">0.35</output></span><input id="floorSpecular" type="range" min="0" max="1" step="0.01"></label>
+              <label class="check-field"><input id="shadowCatcher" type="checkbox"><span>Shadow Catcher 전용 바닥</span></label>
+            </div>
+          </details>
+
+          <details class="inspector-section" open>
+            <summary><span class="summary-icon">✦</span><span>조명 <span id="lightCount" class="inline-count">3</span></span><span class="summary-chevron">⌄</span></summary>
+            <div class="section-content">
+              <div id="lightList" class="light-list"></div>
+              <button id="addLight" class="button button-quiet add-light" type="button">＋ 조명 추가 <span>최대 6개</span></button>
+              <div class="hdri-controls">
+                <label class="check-field"><input id="hdriEnabled" type="checkbox" disabled><span>HDRI 환경광</span></label>
+                <select id="hdriAsset" aria-label="HDRI 환경 에셋" disabled>
+                  <option value="studio_small_08">Studio Small 08</option>
+                  <option value="studio_soft_01">Studio Soft 01</option>
+                  <option value="studio_neutral_02">Studio Neutral 02</option>
+                </select>
+                <label class="range-field"><span>강도 <output id="hdriStrengthValue">0.4</output></span><input id="hdriStrength" type="range" min="0" max="2" step="0.01" disabled></label>
+                <label class="range-field"><span>Z 회전 <output id="hdriRotationValue">120°</output></span><input id="hdriRotation" type="range" min="-180" max="180" step="1" disabled></label>
+                <p class="hdri-unavailable">환경 에셋 라이브러리가 없어 HDRI를 사용할 수 없습니다.</p>
+              </div>
+            </div>
+          </details>
+
+          <details class="inspector-section" open>
+            <summary><span class="summary-icon">⌗</span><span>카메라 &amp; 컬러</span><span class="summary-chevron">⌄</span></summary>
+            <div class="section-content">
+              <label class="range-field"><span>초점 거리 <output id="focalLengthValue">65 mm</output></span><input id="focalLength" type="range" min="24" max="135" step="1"></label>
+              <label class="check-field"><input id="dofEnabled" type="checkbox"><span>피사계 심도</span></label>
+              <label class="range-field"><span>조리개 <output id="fStopValue">f/2.8</output></span><input id="fStop" type="range" min="1.4" max="16" step="0.1"></label>
+              <label class="field-label" for="colorLook">AgX Look</label>
+              <select id="colorLook">
+                <option value="AgX - Base Contrast">AgX - Base</option>
+                <option value="AgX - Punchy">AgX - Punchy</option>
+                <option value="AgX - High Contrast">AgX - High Contrast</option>
+                <option value="Filmic">Filmic</option>
+              </select>
+              <label class="range-field"><span>노출 <output id="exposureValue">0.15 EV</output></span><input id="exposure" type="range" min="-2" max="2" step="0.05"></label>
+            </div>
+          </details>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="bottom-strip">
+      <div class="history-heading"><span class="history-icon">◷</span><span>렌더 히스토리</span><span id="historyCount" class="count-pill">0</span></div>
+      <div id="historyList" class="history-list"><span class="history-empty">렌더 결과가 여기에 쌓입니다.</span></div>
+      <div class="system-status"><span class="cpu-status">CPU <strong id="cpuThreads">—</strong>T</span><span class="status-separator"></span><span class="worker-status"><span id="workerDot" class="status-dot offline"></span><span id="workerStatus">워커 연결 중</span></span></div>
+    </footer>
+    <div id="batchModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="batchModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div><p class="eyebrow">BATCH RENDER · LOOKBOOK</p><h2 id="batchModalTitle">배치 렌더 / 룩북</h2></div>
+          <button id="batchClose" class="icon-button" type="button" title="닫기">✕</button>
+        </div>
+        <div class="modal-body">
+          <section class="modal-section">
+            <div class="section-caption">카메라 앵글</div>
+            <div class="check-grid" id="batchAngleChecks">
+              <label class="check-chip"><input type="checkbox" value="current" checked><span>현재 뷰</span></label>
+              <label class="check-chip"><input type="checkbox" value="threeQuarter" checked><span>3/4 뷰</span></label>
+              <label class="check-chip"><input type="checkbox" value="front" checked><span>정면 FRONT</span></label>
+              <label class="check-chip"><input type="checkbox" value="top"><span>탑 뷰</span></label>
+            </div>
+          </section>
+          <section class="modal-section">
+            <div class="modal-section-head">
+              <div class="section-caption">프리셋</div>
+              <div class="modal-quick">
+                <button id="batchPickCurrent" class="icon-button" type="button">현재 프리셋</button>
+                <button id="batchPickRecommended" class="icon-button" type="button">추천 4종</button>
+                <button id="batchPickAll" class="icon-button" type="button">전체 선택</button>
+              </div>
+            </div>
+            <div class="check-grid preset-checks" id="batchPresetChecks"></div>
+          </section>
+          <label class="check-field"><input id="batchDraft" type="checkbox"><span>빠른 드래프트 품질 (50% 해상도 · 컷당 약 3~5초)</span></label>
+        </div>
+        <div class="modal-footer">
+          <span id="batchSummary">총 0컷</span>
+          <div class="modal-footer-actions">
+            <button id="batchCancel" class="button button-quiet small" type="button">취소</button>
+            <button id="batchStart" class="button button-primary small" type="button">배치 렌더 시작</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
