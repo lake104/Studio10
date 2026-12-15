@@ -19,12 +19,13 @@ const PRESET_META = {
   neon: { name: "Cyber Neon Studio", meta: "65 mm · Cyan/Magenta · AgX" },
 };
 
-function applySiteLinks(version = SITE_CONFIG.version, installerName = null) {
+function applySiteLinks(version = SITE_CONFIG.version, installerName = null, installerUrlOverride = null, portableUrlOverride = null) {
   const repoUrl = `https://github.com/${SITE_CONFIG.githubOwner}/${SITE_CONFIG.githubRepo}`;
+  const releasesLatestUrl = `${repoUrl}/releases/latest`;
   const cleanVer = String(version).replace(/^v/i, "");
   const resolvedInstaller = installerName || `Studio10-Setup-${cleanVer}.exe`;
-  const installerUrl = `${repoUrl}/releases/latest/download/${resolvedInstaller}`;
-  const portableUrl = `${repoUrl}/releases/latest/download/Studio10.exe`;
+  const installerUrl = installerUrlOverride || releasesLatestUrl;
+  const portableUrl = portableUrlOverride || releasesLatestUrl;
 
   document.querySelectorAll("[data-github-repo]").forEach((el) => { el.href = repoUrl; });
   document.querySelectorAll("[data-github-releases]").forEach((el) => { el.href = `${repoUrl}/releases`; });
@@ -65,32 +66,39 @@ async function syncGitHubMetadata() {
     if (!relRes.ok) return;
     const rel = await relRes.json();
     const tag = (rel.tag_name || SITE_CONFIG.version).replace(/^v/i, "");
+    const releasePageUrl = rel.html_url || `https://github.com/${SITE_CONFIG.githubOwner}/${SITE_CONFIG.githubRepo}/releases/latest`;
     const assets = Array.isArray(rel.assets) ? rel.assets : [];
-    const setupAsset = assets.find((a) => /Studio10-Setup-.*\.exe$/i.test(a.name));
-    const portableAsset = assets.find((a) => /^Studio10\.exe$/i.test(a.name));
 
-    applySiteLinks(tag, setupAsset?.name || `Studio10-Setup-${tag}.exe`);
+    // Prefer a setup/installer EXE; fall back to any EXE in the release, or the release page (never 404).
+    const setupAsset =
+      assets.find((a) => /(setup|installer).*\.exe$/i.test(a.name)) ||
+      assets.find((a) => /\.exe$/i.test(a.name));
+    const portableAsset =
+      assets.find((a) => /^Studio10\.exe$/i.test(a.name)) ||
+      assets.find((a) => /\.exe$/i.test(a.name) && a !== setupAsset) ||
+      setupAsset;
 
-    if (setupAsset?.browser_download_url) {
-      document.querySelectorAll("[data-download-installer]").forEach((el) => {
-        el.href = setupAsset.browser_download_url;
-      });
+    applySiteLinks(
+      tag,
+      setupAsset?.name || `Studio10-Setup-${tag}.exe`,
+      setupAsset?.browser_download_url || releasePageUrl,
+      portableAsset?.browser_download_url || releasePageUrl,
+    );
+
+    if (setupAsset?.size) {
       const sizeMb = `${(setupAsset.size / (1024 * 1024)).toFixed(1)} MB`;
       const metaEl = document.getElementById("installerMeta");
       if (metaEl) metaEl.textContent = `${setupAsset.name} · Windows 10/11 (x64) · ${sizeMb}`;
       const cardSize = document.getElementById("cardInstallerSize");
       if (cardSize) cardSize.textContent = `${sizeMb} · Windows 10/11 x64`;
     }
-    if (portableAsset?.browser_download_url) {
-      document.querySelectorAll("[data-download-portable]").forEach((el) => {
-        el.href = portableAsset.browser_download_url;
-      });
+    if (portableAsset?.size) {
       const sizeMb = `${(portableAsset.size / (1024 * 1024)).toFixed(1)} MB`;
       const cardPort = document.getElementById("cardPortableSize");
       if (cardPort) cardPort.textContent = `${sizeMb} · Windows 10/11 x64`;
     }
   } catch {
-    // Fallback to static SITE_CONFIG links
+    // Fallback safely points to /releases/latest (never 404)
   }
 }
 
@@ -114,19 +122,26 @@ async function copySha256() {
 }
 
 function initInteractions() {
-  const stage = document.getElementById("previewStage");
-  const stageName = document.getElementById("stagePresetName");
-  const stageMeta = document.getElementById("stagePresetMeta");
+  const frame = document.getElementById("screenshotFrame");
+  const lightbox = document.getElementById("lightbox");
+  const closeBtn = document.getElementById("lightboxClose");
 
-  document.querySelectorAll("[data-stage-preset]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const key = btn.dataset.stagePreset;
-      const info = PRESET_META[key];
-      document.querySelectorAll("[data-stage-preset]").forEach((b) => b.classList.toggle("active", b === btn));
-      if (stage) stage.dataset.preset = key;
-      if (stageName && info) stageName.textContent = info.name;
-      if (stageMeta && info) stageMeta.textContent = info.meta;
-    });
+  const openLightbox = () => lightbox?.classList.remove("hidden");
+  const closeLightbox = () => lightbox?.classList.add("hidden");
+
+  frame?.addEventListener("click", openLightbox);
+  frame?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openLightbox();
+    }
+  });
+  closeBtn?.addEventListener("click", closeLightbox);
+  lightbox?.addEventListener("click", (event) => {
+    if (event.target === lightbox) closeLightbox();
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeLightbox();
   });
 
   document.getElementById("copyShaBtn")?.addEventListener("click", copySha256);
