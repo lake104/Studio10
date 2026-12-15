@@ -11,8 +11,8 @@
   <meta name="theme-color" content="#0a0c10">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="./styles.css">
-  <script defer src="./script.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=3">
+  <script defer src="./script.js?v=3"></script>
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
@@ -27,11 +27,11 @@
         <span class="nav-ver" id="navVersion">v1.0.0</span>
       </a>
       <nav class="nav-links" aria-label="주요 메뉴">
+        <a href="#gallery">렌더 갤러리</a>
         <a href="#smartscreen">보안 안내</a>
-        <a href="#download-center">다운로드 옵션</a>
+        <a href="#download-center">다운로드</a>
         <a href="#features">주요 기능</a>
-        <a href="#specs">시스템 사양</a>
-        <a href="#guide">한국어 가이드</a>
+        <a href="#guide">가이드</a>
         <a href="#faq">Q&amp;A</a>
       </nav>
       <div class="nav-actions">
@@ -163,6 +163,55 @@
             </div>
           </div>
         </section>
+      </div>
+    </section>
+
+    <!-- Render Results Gallery -->
+    <section class="section" id="gallery">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">REAL CYCLES OUTPUTS · 무보정 실제 결과물</p>
+          <h2>Studio10으로 바로 뽑아낸 실제 렌더링 결과</h2>
+          <p>복잡한 노드나 조명 세팅 없이 3D 모델만 불러와 프리셋 원클릭으로 렌더링한 무보정 Cycles 결과물입니다. 이미지를 클릭하면 원본 크기로 볼 수 있습니다.</p>
+        </div>
+
+        <div class="gallery-grid">
+          <figure class="gallery-card" data-lightbox-src="./assets/render-goldbar.png" data-lightbox-alt="Studio10 골드바 메탈릭 반사 Cycles 렌더" role="button" tabindex="0">
+            <div class="gallery-thumb">
+              <img src="./assets/render-goldbar.png" alt="Studio10 골드바 메탈릭 반사 Cycles 렌더" loading="lazy">
+              <span class="gallery-zoom">원본 확대 ⤢</span>
+            </div>
+            <figcaption class="gallery-meta">
+              <span class="gallery-preset">DARK TECH / LUXURY METAL</span>
+              <h3>골드바 메탈릭 &amp; 바닥 반사</h3>
+              <p>금속 모서리의 날카로운 림 하이라이트와 어두운 스튜디오 바닥에 비치는 황금빛 반영을 Cycles로 정밀 표현했습니다.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="gallery-card" data-lightbox-src="./assets/render-showcase-2.jpg" data-lightbox-alt="Studio10 레트로 세단 Soft Pastel Minimal Cycles 렌더" role="button" tabindex="0">
+            <div class="gallery-thumb">
+              <img src="./assets/render-showcase-2.jpg" alt="Studio10 레트로 세단 Soft Pastel Minimal Cycles 렌더" loading="lazy">
+              <span class="gallery-zoom">원본 확대 ⤢</span>
+            </div>
+            <figcaption class="gallery-meta">
+              <span class="gallery-preset">SOFT PASTEL MINIMAL</span>
+              <h3>레트로 세단 제품 스튜디오 컷</h3>
+              <p>부드러운 파스텔 그라데이션 호리존과 45° 키 라이트로 유리창 반사·접지 그림자까지 자연스럽게 완성했습니다.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="gallery-card" data-lightbox-src="./assets/render-showcase-3.jpg" data-lightbox-alt="Studio10 레이피어 단검 Warm Daylight 코너 스튜디오 Cycles 렌더" role="button" tabindex="0">
+            <div class="gallery-thumb">
+              <img src="./assets/render-showcase-3.jpg" alt="Studio10 레이피어 단검 Warm Daylight 코너 스튜디오 Cycles 렌더" loading="lazy">
+              <span class="gallery-zoom">원본 확대 ⤢</span>
+            </div>
+            <figcaption class="gallery-meta">
+              <span class="gallery-preset">SUNLIGHT &amp; WARM CORNER</span>
+              <h3>레이피어 단검 자연광 스튜디오</h3>
+              <p>따뜻한 코너 벽면과 대각선 디렉셔널 조명으로 금속 칼날과 가드의 입체감 및 은은한 그림자를 살렸습니다.</p>
+            </figcaption>
+          </figure>
+        </div>
       </div>
     </section>
 
@@ -470,9 +519,9 @@
     </div>
   </footer>
 
-  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Studio10 실행 화면 확대">
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="이미지 확대 보기">
     <button type="button" class="lightbox-close" id="lightboxClose" aria-label="닫기">✕</button>
-    <img src="./assets/studio10-app-preview.png" alt="Studio10 실제 실행 화면 원본">
+    <img id="lightboxImg" src="./assets/studio10-app-preview.png" alt="Studio10 확대 이미지">
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>

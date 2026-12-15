@@ -124,18 +124,42 @@ async function copySha256() {
 function initInteractions() {
   const frame = document.getElementById("screenshotFrame");
   const lightbox = document.getElementById("lightbox");
+  const lightboxImg = document.getElementById("lightboxImg");
   const closeBtn = document.getElementById("lightboxClose");
 
-  const openLightbox = () => lightbox?.classList.remove("hidden");
+  const openLightbox = (src, alt) => {
+    if (lightboxImg && src) {
+      lightboxImg.src = src;
+      lightboxImg.alt = alt || "Studio10 확대 이미지";
+    }
+    lightbox?.classList.remove("hidden");
+  };
   const closeLightbox = () => lightbox?.classList.add("hidden");
 
-  frame?.addEventListener("click", openLightbox);
-  frame?.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      openLightbox();
-    }
+  const bindZoomTrigger = (el, getSrc, getAlt) => {
+    if (!el) return;
+    el.addEventListener("click", () => openLightbox(getSrc(), getAlt()));
+    el.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openLightbox(getSrc(), getAlt());
+      }
+    });
+  };
+
+  bindZoomTrigger(
+    frame,
+    () => "./assets/studio10-app-preview.png",
+    () => "Studio10 실제 실행 화면 원본",
+  );
+  document.querySelectorAll("[data-lightbox-src]").forEach((card) => {
+    bindZoomTrigger(
+      card,
+      () => card.dataset.lightboxSrc,
+      () => card.dataset.lightboxAlt,
+    );
   });
+
   closeBtn?.addEventListener("click", closeLightbox);
   lightbox?.addEventListener("click", (event) => {
     if (event.target === lightbox) closeLightbox();
