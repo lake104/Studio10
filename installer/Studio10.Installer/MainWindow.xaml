@@ -1,0 +1,119 @@
+<Window x:Class="Studio10.Installer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Studio10 설치 마법사"
+        Width="560"
+        Height="490"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Background="#121316"
+        Foreground="#E8EAF0"
+        FontFamily="Malgun Gothic, Segoe UI, sans-serif">
+    <Grid Margin="28,24,28,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,18">
+            <Border Width="40" Height="40" CornerRadius="10" Background="#3B82F6" Margin="0,0,14,0">
+                <TextBlock Text="S" Foreground="White" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="TitleText" Text="Studio10 설치" FontSize="20" FontWeight="Bold" Foreground="#F1F3F8" />
+                <TextBlock x:Name="SubtitleText" Text="로컬 3D 스튜디오 렌더링 및 룩북 제작 앱" FontSize="12" Foreground="#8C92A0" Margin="0,2,0,0" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Included Components -->
+        <Border Grid.Row="1" Background="#1B1D22" BorderBrush="#2A2D35" BorderThickness="1" CornerRadius="9" Padding="14,12" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Text="함께 설치되는 구성 요소" FontSize="11" FontWeight="SemiBold" Foreground="#9FBFFF" Margin="0,0,0,8" />
+                <TextBlock Text="• Studio10 데스크톱 앱 + .NET 8 런타임 (별도 .NET 설치 불필요)" FontSize="12" Foreground="#D4D7DF" Margin="0,0,0,4" />
+                <TextBlock Text="• Blender 4.2 LTS 렌더링 엔진 (Cycles CPU + 11종 스튜디오 프리셋)" FontSize="12" Foreground="#D4D7DF" Margin="0,0,0,4" />
+                <TextBlock x:Name="WebViewStatusText" Text="• Microsoft Edge WebView2 Runtime 확인 중..." FontSize="12" Foreground="#A5ACB9" />
+            </StackPanel>
+        </Border>
+
+        <!-- Install Folder -->
+        <StackPanel Grid.Row="2" Margin="0,0,0,14">
+            <TextBlock Text="설치 경로" FontSize="11" Foreground="#9A9FAB" Margin="0,0,0,6" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="InstallPathBox"
+                         Grid.Column="0"
+                         Height="34"
+                         Padding="10,7"
+                         Background="#1B1D22"
+                         Foreground="#E8EAF0"
+                         BorderBrush="#343740"
+                         BorderThickness="1"
+                         VerticalContentAlignment="Center"
+                         FontFamily="Consolas, Malgun Gothic"
+                         FontSize="12" />
+                <Button x:Name="BrowseButton"
+                        Grid.Column="1"
+                        Content="찾아보기..."
+                        Height="34"
+                        Padding="14,0"
+                        Margin="8,0,0,0"
+                        Background="#24262D"
+                        Foreground="#D6D8DF"
+                        BorderBrush="#343740"
+                        Cursor="Hand"
+                        Click="BrowseButton_Click" />
+            </Grid>
+        </StackPanel>
+
+        <!-- Options -->
+        <StackPanel Grid.Row="3" Margin="0,0,0,18">
+            <CheckBox x:Name="DesktopShortcutCheck" Content="바탕화면에 Studio10 바로가기 만들기" IsChecked="True" Foreground="#CFD3DC" Margin="0,0,0,7" />
+            <CheckBox x:Name="StartMenuCheck" Content="시작 메뉴에 Studio10 등록" IsChecked="True" Foreground="#CFD3DC" Margin="0,0,0,7" />
+            <CheckBox x:Name="LaunchAfterCheck" Content="설치 완료 후 Studio10 바로 실행" IsChecked="True" Foreground="#CFD3DC" />
+        </StackPanel>
+
+        <!-- Progress -->
+        <StackPanel Grid.Row="4" VerticalAlignment="Bottom" Margin="0,0,0,16">
+            <Grid Margin="0,0,0,6">
+                <TextBlock x:Name="StatusText" Text="설치 버튼을 누르면 .NET 8 런타임과 Blender 4.2 LTS가 함께 설치됩니다." FontSize="11" Foreground="#A2A7B4" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="PercentText" Text="" FontSize="11" FontFamily="Consolas" Foreground="#9FBFFF" HorizontalAlignment="Right" />
+            </Grid>
+            <ProgressBar x:Name="InstallProgress" Height="10" Minimum="0" Maximum="100" Value="0" Background="#22252D" Foreground="#3B82F6" BorderThickness="0" />
+        </StackPanel>
+
+        <!-- Action Buttons -->
+        <Grid Grid.Row="5">
+            <TextBlock x:Name="VersionText" Text="v1.0.0 · Windows x64" VerticalAlignment="Center" FontSize="11" FontFamily="Consolas" Foreground="#676D7A" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="CancelButton"
+                        Content="취소"
+                        Width="88"
+                        Height="36"
+                        Margin="0,0,8,0"
+                        Background="#202228"
+                        Foreground="#B8BCC6"
+                        BorderBrush="#343740"
+                        Cursor="Hand"
+                        Click="CancelButton_Click" />
+                <Button x:Name="InstallButton"
+                        Content="설치 시작"
+                        Width="124"
+                        Height="36"
+                        Background="#3B82F6"
+                        Foreground="White"
+                        FontWeight="Bold"
+                        BorderThickness="0"
+                        Cursor="Hand"
+                        Click="InstallButton_Click" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

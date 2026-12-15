@@ -148,12 +148,15 @@ try {
         New-Item -ItemType Directory -Path $outputRoot | Out-Null
     }
 
+    $publishStaging = Join-Path $buildRoot "publish"
+    New-Item -ItemType Directory -Path $publishStaging -Force | Out-Null
+
     Write-Host "Publishing the self-contained Windows x64 executable (v$cleanVersion)..."
     & dotnet publish $project `
         --configuration Release `
         --runtime win-x64 `
         --self-contained true `
-        --output $outputRoot `
+        --output $publishStaging `
         "-p:AssemblyName=Studio10" `
         "-p:Version=$cleanVersion" `
         "-p:FileVersion=$cleanVersion.0" `
@@ -170,9 +173,11 @@ try {
         throw "The single-file publish failed with exit code $LASTEXITCODE."
     }
 
-    if (-not (Test-Path -LiteralPath $outputExe -PathType Leaf)) {
-        throw "Publish completed but the expected executable was not created: $outputExe"
+    $stagedExe = Join-Path $publishStaging "Studio10.exe"
+    if (-not (Test-Path -LiteralPath $stagedExe -PathType Leaf)) {
+        throw "Publish completed but the expected executable was not created: $stagedExe"
     }
+    Move-Item -LiteralPath $stagedExe -Destination $outputExe -Force
 
     $exe = Get-Item -LiteralPath $outputExe
     $sha256 = (Get-FileHash -LiteralPath $outputExe -Algorithm SHA256).Hash.ToLowerInvariant()

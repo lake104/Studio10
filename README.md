@@ -41,10 +41,12 @@
 
 ## 빠른 시작 (일반 사용자)
 
-1. GitHub **Releases** 페이지에서 최신 `Studio10.exe`를 다운로드합니다.
-2. `Studio10.exe`를 실행합니다.
-   - 별도의 .NET 또는 Blender 설치가 필요하지 않습니다. (Windows 10/11 및 Microsoft Edge WebView2 Runtime 필요)
-   - 최초 실행 시 내장된 Blender 4.2 LTS 런타임이 `%LocalAppData%\Studio10\Runtime`에 자동 압축 해제되며, 이후 실행부터는 즉시 재사용됩니다.
+1. GitHub **Releases** 페이지에서 최신 **`Studio10-Setup-1.0.0.exe`**(설치 마법사, 권장) 또는 **`Studio10.exe`**(포터블 단일 실행 파일)를 다운로드합니다.
+2. **`Studio10-Setup-1.0.0.exe`**를 실행하면 설치 마법사를 통해 다음 구성 요소가 한 번에 설치됩니다:
+   - **Studio10 앱 + .NET 8 Self-Contained 런타임** (별도의 .NET SDK/런타임 설치 불필요)
+   - **Blender 4.2 LTS 렌더링 엔진** (`engine\blender\`, 별도의 Blender 설치 불필요)
+   - 바탕화면·시작 메뉴 바로가기 및 Windows 설정 → 앱(프로그램 제거) 언인스톨러 등록
+   - Microsoft Edge WebView2 Runtime 자동 확인 (Windows 11 기본 내장)
 
 ---
 
@@ -82,14 +84,17 @@ dotnet run --project host\Studio10.Host
 
 ---
 
-## 단일 실행 파일(`Studio10.exe`) 패키징 및 GitHub 릴리스
+## 설치 파일(`Studio10-Setup.exe`) 및 단일 실행 파일 패키징
 
 ### 로컬 수동 패키징
 ```powershell
-# dist\Studio10.exe 및 dist\Studio10.exe.sha256 생성
+# 1) Windows 설치 마법사 생성 (Studio10 + .NET 8 런타임 + Blender 4.2 LTS + 바로가기/언인스톨러)
+.\tools\publish-installer.ps1 -Version 1.0.0 -Force
+
+# 2) 포터블 단일 실행 파일 생성 (dist\Studio10.exe)
 .\tools\publish-single-exe.ps1 -Version 1.0.0 -Force
 ```
-- 생성된 `dist\Studio10.exe`(약 456 MB)와 `dist\Studio10.exe.sha256`을 GitHub Releases에 업로드할 수 있습니다.
+- 생성된 `dist\Studio10-Setup-1.0.0.exe`와 `.sha256` 체크섬을 GitHub Releases에 업로드하면 다른 사용자가 별도 .NET/Blender 설치 없이 바로 설치·사용할 수 있습니다.
 
 ### GitHub Actions 자동 릴리스
 저장소에 시맨틱 버전 태그를 푸시하면 [`.github/workflows/release.yml`](.github/workflows/release.yml)이 자동으로 Blender 4.2 LTS를 내려받아 UI·호스트를 빌드하고 `Studio10.exe`와 체크섬을 GitHub Release에 게시합니다.

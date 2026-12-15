@@ -240,15 +240,14 @@
               <div id="lightList" class="light-list"></div>
               <button id="addLight" class="button button-quiet add-light" type="button">＋ 조명 추가 <span>최대 6개</span></button>
               <div class="hdri-controls">
-                <label class="check-field"><input id="hdriEnabled" type="checkbox" disabled><span>HDRI 환경광</span></label>
-                <select id="hdriAsset" aria-label="HDRI 환경 에셋" disabled>
-                  <option value="studio_small_08">Studio Small 08</option>
-                  <option value="studio_soft_01">Studio Soft 01</option>
-                  <option value="studio_neutral_02">Studio Neutral 02</option>
-                </select>
-                <label class="range-field"><span>강도 <output id="hdriStrengthValue">0.4</output></span><input id="hdriStrength" type="range" min="0" max="2" step="0.01" disabled></label>
-                <label class="range-field"><span>Z 회전 <output id="hdriRotationValue">120°</output></span><input id="hdriRotation" type="range" min="-180" max="180" step="1" disabled></label>
-                <p class="hdri-unavailable">환경 에셋 라이브러리가 없어 HDRI를 사용할 수 없습니다.</p>
+                <label class="check-field"><input id="hdriEnabled" type="checkbox"><span>HDRI 환경광 (.hdr / .exr)</span></label>
+                <div class="dual-field">
+                  <button id="loadHdriButton" class="button button-secondary small" type="button">🌐 HDRI 불러오기</button>
+                  <button id="clearHdriButton" class="button button-quiet small" type="button" disabled>환경광 해제</button>
+                </div>
+                <div id="hdriFileBadge" class="hdri-file-badge">불러온 환경광 없음</div>
+                <label class="range-field"><span>강도 <output id="hdriStrengthValue">1.00</output></span><input id="hdriStrength" type="range" min="0" max="4" step="0.05" value="1" disabled></label>
+                <label class="range-field"><span>Z 회전 <output id="hdriRotationValue">0°</output></span><input id="hdriRotation" type="range" min="-180" max="180" step="1" value="0" disabled></label>
               </div>
             </div>
           </details>

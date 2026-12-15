@@ -28,10 +28,15 @@ internal static class StudioRuntime
         {
             var workerPath = Path.Combine(directory.FullName, "engine", "worker_server.py");
             var blenderPath = Path.Combine(directory.FullName, "engine", "blender", "blender.exe");
-            var uiPath = Path.Combine(directory.FullName, "host", "Studio10.Host", "wwwroot");
-            if (File.Exists(workerPath) && File.Exists(blenderPath) && File.Exists(Path.Combine(uiPath, "index.html")))
+            var directUiPath = Path.Combine(directory.FullName, "wwwroot");
+            if (File.Exists(workerPath) && File.Exists(blenderPath) && File.Exists(Path.Combine(directUiPath, "index.html")))
             {
-                return new StudioRuntimePaths(directory.FullName, uiPath);
+                return new StudioRuntimePaths(directory.FullName, directUiPath);
+            }
+            var devUiPath = Path.Combine(directory.FullName, "host", "Studio10.Host", "wwwroot");
+            if (File.Exists(workerPath) && File.Exists(blenderPath) && File.Exists(Path.Combine(devUiPath, "index.html")))
+            {
+                return new StudioRuntimePaths(directory.FullName, devUiPath);
             }
         }
 

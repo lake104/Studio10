@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import { EXRLoader } from "three/addons/loaders/EXRLoader.js";
 import { RectAreaLightUniformsLib } from "three/addons/lights/RectAreaLightUniformsLib.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
 
@@ -90,6 +92,9 @@ RectAreaLightUniformsLib.init();
 const pmremGenerator = new THREE.PMREMGenerator(renderer);
 pmremGenerator.compileEquirectangularShader();
 let activeEnvTarget = null;
+let loadedHdri = null; // { url, fileName, format, rawTexture, envTarget }
+const rgbeLoader = new RGBELoader();
+const exrLoader = new EXRLoader();
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -186,7 +191,8 @@ renderer.domElement.addEventListener("pointerdown", (event) => {
   }
 }, true);
 
-scene.add(new THREE.HemisphereLight("#ffffff", "#303440", 1.05));
+const baseHemiLight = new THREE.HemisphereLight("#ffffff", "#303440", 1.05);
+scene.add(baseHemiLight);
 const keyFill = new THREE.Group();
 scene.add(keyFill);
 const studioGroup = new THREE.Group();
@@ -350,8 +356,16 @@ function updateControlsFromState() {
   $("floorRoughness").value = studio.floor.roughness;
   $("floorSpecular").value = studio.floor.specular;
   $("shadowCatcher").checked = studio.floor.shadowCatcherOnly;
-  $("hdriEnabled").checked = studio.hdri.enabled;
-  $("hdriAsset").value = studio.hdri.assetId || "studio_small_08";
+  $("hdriEnabled").checked = Boolean(studio.hdri.enabled);
+  const hasHdriFile = Boolean(studio.hdri.assetUrl);
+  $("hdriEnabled").disabled = !hasHdriFile;
+  $("hdriStrength").disabled = !hasHdriFile;
+  $("hdriRotation").disabled = !hasHdriFile;
+  if ($("clearHdriButton")) $("clearHdriButton").disabled = !hasHdriFile;
+  if ($("hdriFileBadge")) {
+    $("hdriFileBadge").textContent = hasHdriFile ? (studio.hdri.fileName || "HDRI 로드됨") : "불러온 환경광 없음";
+    $("hdriFileBadge").classList.toggle("active", hasHdriFile && Boolean(studio.hdri.enabled));
+  }
   $("hdriStrength").value = studio.hdri.strength;
   $("hdriRotation").value = studio.hdri.rotationDeg;
   $("focalLength").value = cameraState.focalLengthMm;
@@ -425,13 +439,28 @@ function bindStudioControls() {
     currentState.output.transparentBackground = $("shadowCatcher").checked;
   });
   $("hdriEnabled").addEventListener("change", () => {
-    currentState.studio.hdri.enabled = $("hdriEnabled").checked;
+    const enabled = $("hdriEnabled").checked;
+    if (enabled && !currentState.studio.hdri.assetUrl) {
+      $("hdriEnabled").checked = false;
+      post("openHdri");
+      return;
+    }
+    currentState.studio.hdri.enabled = enabled;
+    if (enabled) {
+      currentState.lights = [];
+      renderLightEditors();
+    } else if (currentState.lights.length === 0) {
+      const preset = presets.find((item) => item.id === currentState.presetId) || presets[0];
+      if (preset) {
+        currentState.lights = clone(preset.lights);
+        renderLightEditors();
+      }
+    }
+    updateControlsFromState();
     rebuildPreview();
   });
-  $("hdriAsset").addEventListener("change", () => {
-    currentState.studio.hdri.assetId = $("hdriAsset").value;
-    rebuildPreview();
-  });
+  $("loadHdriButton")?.addEventListener("click", () => post("openHdri"));
+  $("clearHdriButton")?.addEventListener("click", clearLoadedHdri);
   $("focalLength").addEventListener("input", () => {
     currentState.camera.focalLengthMm = Number($("focalLength").value);
     updateRangeLabels();
@@ -700,60 +729,153 @@ function createBrickCanvasTexture(baseHex) {
   return tex;
 }
 
+function isHdriActive(studio) {
+  return Boolean(studio?.hdri?.enabled && studio?.hdri?.assetUrl);
+}
+
+function clearLoadedHdri() {
+  if (!currentState) return;
+  if (loadedHdri) {
+    loadedHdri.rawTexture?.dispose?.();
+    loadedHdri.envTarget?.dispose?.();
+    loadedHdri = null;
+  }
+  currentState.studio.hdri = { enabled: false, assetId: "", assetUrl: "", fileName: "", strength: 0.4, rotationDeg: 0 };
+  if (currentState.lights.length === 0) {
+    const preset = presets.find((item) => item.id === currentState.presetId) || presets[0];
+    if (preset) currentState.lights = clone(preset.lights);
+  }
+  updateControlsFromState();
+  rebuildPreview();
+  showToast("HDRI 환경광을 해제하고 스튜디오 조명을 복원했습니다.");
+}
+
+function loadHdriEnvironment(hdriUrl, fileName, format) {
+  if (!currentState || !hdriUrl) return;
+  const isExr = String(format || "").toUpperCase() === "EXR" || hdriUrl.toLowerCase().endsWith(".exr");
+  const activeLoader = isExr ? exrLoader : rgbeLoader;
+  showToast(`HDRI 환경광 불러오는 중: ${fileName}`);
+  activeLoader.load(hdriUrl, (texture) => {
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    const envTarget = pmremGenerator.fromEquirectangular(texture);
+    if (loadedHdri) {
+      loadedHdri.rawTexture?.dispose?.();
+      loadedHdri.envTarget?.dispose?.();
+    }
+    loadedHdri = { url: hdriUrl, fileName, format, rawTexture: texture, envTarget };
+    currentState.studio.hdri = {
+      enabled: true,
+      assetId: "",
+      assetUrl: hdriUrl,
+      fileName,
+      strength: 1.0,
+      rotationDeg: 0,
+    };
+    // Remove all other lights so only the HDRI environment lights and backgrounds the scene.
+    currentState.lights = [];
+    updateControlsFromState();
+    rebuildPreview();
+    showToast(`HDRI 환경광 적용 완료: ${fileName} (기존 조명 제거됨)`);
+  }, undefined, (error) => {
+    showToast(`HDRI 환경광 로드 실패: ${error?.message || "지원되지 않는 파일 형식"}`, true);
+  });
+}
+
 function rebuildPreview() {
   if (!currentState) return;
   disposeGroup(studioGroup);
   disposeGroup(lightGroup);
   const { studio } = currentState;
+  const hdriActive = isHdriActive(studio);
   const cm = currentState.renderEngine?.colorManagement || {};
   renderer.toneMapping = cm.viewTransform === "Filmic" ? THREE.ACESFilmicToneMapping : THREE.AgXToneMapping;
   renderer.toneMappingExposure = Math.pow(2, Number(cm.exposure || 0));
-  updateStudioEnvironment(studio, currentState.lights);
+
+  if (hdriActive && loadedHdri && loadedHdri.url === studio.hdri.assetUrl) {
+    const rotRad = THREE.MathUtils.degToRad(Number(studio.hdri.rotationDeg || 0));
+    const strength = Number(studio.hdri.strength ?? 1.0);
+    scene.environment = loadedHdri.envTarget.texture;
+    scene.background = loadedHdri.rawTexture;
+    if (scene.environmentRotation) scene.environmentRotation.set(0, rotRad, 0);
+    if (scene.backgroundRotation) scene.backgroundRotation.set(0, rotRad, 0);
+    scene.environmentIntensity = strength;
+    scene.backgroundIntensity = strength;
+    baseHemiLight.intensity = 0;
+  } else {
+    scene.background = new THREE.Color("#17191e");
+    scene.environmentIntensity = 1.0;
+    scene.backgroundIntensity = 1.0;
+    baseHemiLight.intensity = 1.05;
+    updateStudioEnvironment(studio, currentState.lights);
+  }
 
   const distance = Number(studio.wall.distanceFromCenter);
   const wallColor = new THREE.Color(studio.wall.colorHex);
   const floorColor = new THREE.Color(studio.floor.colorHex);
   const floorType = studio.floor.materialType;
-  const isShadowCatcher = Boolean(studio.floor.shadowCatcherOnly) || studio.backdropType === "SHADOW_CATCHER";
+  const isShadowCatcher = Boolean(studio.floor.shadowCatcherOnly) ||
+    studio.backdropType === "SHADOW_CATCHER" ||
+    (hdriActive && !["GLASS", "MIRROR"].includes(floorType));
 
   if (floorType === "MIRROR" && !isShadowCatcher) {
-    const mirror = new Reflector(new THREE.PlaneGeometry(60, 60), {
-      clipBias: 0.003,
+    const mirrorSize = ["FLOOR_ONLY", "FLAT"].includes(studio.backdropType) ? 400 : 60;
+    const mirror = new Reflector(new THREE.PlaneGeometry(mirrorSize, mirrorSize), {
+      clipBias: 0.002,
       textureWidth: 1024,
       textureHeight: 1024,
-      color: floorColor,
+      color: new THREE.Color("#f0f4fa"),
     });
     mirror.rotation.x = -Math.PI / 2;
-    mirror.position.y = -0.003;
+    mirror.position.y = -0.001;
     studioGroup.add(mirror);
+  } else if (floorType === "GLASS" && !isShadowCatcher) {
+    const glassSize = ["FLOOR_ONLY", "FLAT"].includes(studio.backdropType) ? 400 : 200;
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color("#ffffff"),
+      roughness: 0.0,
+      metalness: 0.0,
+      transmission: 0.98,
+      ior: 1.52,
+      thickness: 0.3,
+      attenuationColor: new THREE.Color("#b4f4ee"),
+      attenuationDistance: 2.4,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.0,
+      reflectivity: 1.0,
+      envMapIntensity: 2.2,
+      transparent: true,
+      side: THREE.DoubleSide,
+    });
+    const glassPlane = new THREE.Mesh(new THREE.PlaneGeometry(glassSize, glassSize), glassMat);
+    glassPlane.rotation.x = -Math.PI / 2;
+    glassPlane.position.y = -0.001;
+    glassPlane.receiveShadow = true;
+    studioGroup.add(glassPlane);
+
+    const basePlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(glassSize, glassSize),
+      new THREE.MeshStandardMaterial({ color: "#3d536e", roughness: 0.35, metalness: 0.05, side: THREE.DoubleSide }),
+    );
+    basePlane.rotation.x = -Math.PI / 2;
+    basePlane.position.y = -0.18;
+    basePlane.receiveShadow = true;
+    studioGroup.add(basePlane);
   } else {
     const floorMaterial = isShadowCatcher
       ? new THREE.ShadowMaterial({ opacity: 0.38 })
       : new THREE.MeshStandardMaterial({
         color: floorType === "WOOD_FLOOR" ? new THREE.Color("#ffffff") : floorColor,
         map: floorType === "WOOD_FLOOR" ? createWoodCanvasTexture(studio.floor.colorHex) : null,
-        roughness: floorType === "GLASS" ? 0.05 : Number(studio.floor.roughness),
-        metalness: floorType === "BRUSHED_METAL" ? 0.85 : floorType === "GLASS" ? 0.25 : 0,
-        envMapIntensity: floorType === "GLOSSY_ACRYLIC" || floorType === "GLASS" ? 1.35 : 0.9,
-        transparent: floorType === "GLASS",
-        opacity: floorType === "GLASS" ? 0.62 : 1.0,
+        roughness: Number(studio.floor.roughness),
+        metalness: floorType === "BRUSHED_METAL" ? 0.85 : 0,
+        envMapIntensity: floorType === "GLOSSY_ACRYLIC" ? 1.35 : 0.9,
         side: THREE.DoubleSide,
       });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), floorMaterial);
     floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -0.004;
+    floor.position.y = -0.001;
     floor.receiveShadow = true;
     studioGroup.add(floor);
-  }
-  if (floorType === "GLASS" && !isShadowCatcher) {
-    const basePlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(200, 200),
-      new THREE.MeshStandardMaterial({ color: "#101319", roughness: 0.4, side: THREE.DoubleSide }),
-    );
-    basePlane.rotation.x = -Math.PI / 2;
-    basePlane.position.y = -0.04;
-    basePlane.receiveShadow = true;
-    studioGroup.add(basePlane);
   }
 
   const material = new THREE.MeshStandardMaterial({
@@ -763,7 +885,23 @@ function rebuildPreview() {
     side: THREE.DoubleSide,
   });
   const type = studio.backdropType;
-  if (!["FLOOR_ONLY", "FLAT", "SHADOW_CATCHER", "TRANSPARENT_SHADOW"].includes(type)) {
+  if (hdriActive) {
+    // Keep backdrop unobstructed so the HDRI world background is fully visible.
+  } else if (["FLOOR_ONLY", "FLAT"].includes(type) && !isShadowCatcher) {
+    const skyGeo = new THREE.SphereGeometry(180, 32, 20);
+    const posAttr = skyGeo.attributes.position;
+    const skyColors = [];
+    const horizonCol = wallColor.clone();
+    const zenithCol = new THREE.Color(studio.wall.gradientTopHex || "#0E121A");
+    for (let i = 0; i < posAttr.count; i++) {
+      const t = THREE.MathUtils.clamp(posAttr.getY(i) / 140, 0, 1);
+      const col = horizonCol.clone().lerp(zenithCol, Math.pow(t, 0.7));
+      skyColors.push(col.r, col.g, col.b);
+    }
+    skyGeo.setAttribute("color", new THREE.Float32BufferAttribute(skyColors, 3));
+    const skyDome = new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }));
+    studioGroup.add(skyDome);
+  } else if (!["FLOOR_ONLY", "FLAT", "SHADOW_CATCHER", "TRANSPARENT_SHADOW"].includes(type)) {
     if (type === "CORNER" || type === "BRICK_WALL") {
       const back = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), material);
       back.position.set(0, 3, -distance);
@@ -776,7 +914,9 @@ function rebuildPreview() {
       studioGroup.add(side);
     } else {
       const radius = Number(studio.wall.curvatureRadius);
-      const profile = [[distance * 2, 0], [-(distance - radius), 0]];
+      const profile = floorType !== "MATTE_PAPER"
+        ? [[-(distance - radius), 0]]
+        : [[distance * 2, 0], [-(distance - radius), 0]];
       for (let step = 1; step <= 28; step++) {
         const angle = Math.PI * 0.5 * step / 28;
         profile.push([-(distance - radius + radius * Math.sin(angle)), radius - radius * Math.cos(angle)]);
@@ -829,72 +969,74 @@ function rebuildPreview() {
     studioGroup.add(arch);
   }
 
-  const ambient = new THREE.AmbientLight("#ffffff", studio.hdri.enabled ? Number(studio.hdri.strength) * 0.65 : 0.24);
-  lightGroup.add(ambient);
   previewLights = [];
-  let shadowCasterAssigned = false;
-  for (const lightState of currentState.lights) {
-    if (!lightState.enabled) continue;
-    const azimuth = THREE.MathUtils.degToRad(Number(lightState.azimuthDeg));
-    const elevation = THREE.MathUtils.degToRad(Number(lightState.elevationDeg));
-    const distanceFromTarget = Number(lightState.distance);
-    const position = new THREE.Vector3(
-      distanceFromTarget * Math.cos(elevation) * Math.sin(azimuth),
-      distanceFromTarget * Math.sin(elevation),
-      distanceFromTarget * Math.cos(elevation) * Math.cos(azimuth),
-    );
-    const color = lightState.colorMode === "KELVIN"
-      ? new THREE.Color(...kelvinRgb(lightState.kelvin).map((v) => v / 255))
-      : new THREE.Color(lightState.colorHex);
-    let light;
-    if (lightState.shape === "SPOT") {
-      light = new THREE.SpotLight(
-        color,
-        Number(lightState.powerWatts) * 0.085,
-        0,
-        THREE.MathUtils.degToRad(Number(lightState.spreadDeg)),
-        0.25,
-        1,
+  if (!hdriActive) {
+    const ambient = new THREE.AmbientLight("#ffffff", studio.hdri.enabled ? Number(studio.hdri.strength) * 0.65 : 0.24);
+    lightGroup.add(ambient);
+    let shadowCasterAssigned = false;
+    for (const lightState of currentState.lights) {
+      if (!lightState.enabled) continue;
+      const azimuth = THREE.MathUtils.degToRad(Number(lightState.azimuthDeg));
+      const elevation = THREE.MathUtils.degToRad(Number(lightState.elevationDeg));
+      const distanceFromTarget = Number(lightState.distance);
+      const position = new THREE.Vector3(
+        distanceFromTarget * Math.cos(elevation) * Math.sin(azimuth),
+        distanceFromTarget * Math.sin(elevation),
+        distanceFromTarget * Math.cos(elevation) * Math.cos(azimuth),
       );
-      light.position.copy(position);
-      light.target.position.set(0, 0.5, 0);
-      if (!shadowCasterAssigned) {
-        light.castShadow = true;
-        light.shadow.mapSize.set(1024, 1024);
-        light.shadow.bias = -0.0004;
-        light.shadow.radius = 3;
-        shadowCasterAssigned = true;
+      const color = lightState.colorMode === "KELVIN"
+        ? new THREE.Color(...kelvinRgb(lightState.kelvin).map((v) => v / 255))
+        : new THREE.Color(lightState.colorHex);
+      let light;
+      if (lightState.shape === "SPOT") {
+        light = new THREE.SpotLight(
+          color,
+          Number(lightState.powerWatts) * 0.085,
+          0,
+          THREE.MathUtils.degToRad(Number(lightState.spreadDeg)),
+          0.25,
+          1,
+        );
+        light.position.copy(position);
+        light.target.position.set(0, 0.5, 0);
+        if (!shadowCasterAssigned) {
+          light.castShadow = true;
+          light.shadow.mapSize.set(1024, 1024);
+          light.shadow.bias = -0.0004;
+          light.shadow.radius = 3;
+          shadowCasterAssigned = true;
+        }
+        lightGroup.add(light.target);
+      } else {
+        light = new THREE.RectAreaLight(
+          color,
+          Number(lightState.powerWatts) * 0.11,
+          Number(lightState.sizeX),
+          lightState.shape === "DISK" ? Number(lightState.sizeX) : Number(lightState.sizeY),
+        );
+        light.position.copy(position);
+        light.lookAt(0, 0.5, 0);
+        if (!shadowCasterAssigned && (lightState.role === "KEY" || currentState.lights[0] === lightState)) {
+          const shadowProxy = new THREE.DirectionalLight(color, Math.min(1.2, Number(lightState.powerWatts) / 650));
+          shadowProxy.position.copy(position);
+          shadowProxy.target.position.set(0, 0.35, 0);
+          shadowProxy.castShadow = true;
+          shadowProxy.shadow.mapSize.set(1024, 1024);
+          shadowProxy.shadow.camera.near = 0.2;
+          shadowProxy.shadow.camera.far = 16;
+          shadowProxy.shadow.camera.left = -3.2;
+          shadowProxy.shadow.camera.right = 3.2;
+          shadowProxy.shadow.camera.top = 3.2;
+          shadowProxy.shadow.camera.bottom = -3.2;
+          shadowProxy.shadow.bias = -0.0005;
+          shadowProxy.shadow.radius = 5;
+          lightGroup.add(shadowProxy, shadowProxy.target);
+          shadowCasterAssigned = true;
+        }
       }
-      lightGroup.add(light.target);
-    } else {
-      light = new THREE.RectAreaLight(
-        color,
-        Number(lightState.powerWatts) * 0.11,
-        Number(lightState.sizeX),
-        lightState.shape === "DISK" ? Number(lightState.sizeX) : Number(lightState.sizeY),
-      );
-      light.position.copy(position);
-      light.lookAt(0, 0.5, 0);
-      if (!shadowCasterAssigned && (lightState.role === "KEY" || currentState.lights[0] === lightState)) {
-        const shadowProxy = new THREE.DirectionalLight(color, Math.min(1.2, Number(lightState.powerWatts) / 650));
-        shadowProxy.position.copy(position);
-        shadowProxy.target.position.set(0, 0.35, 0);
-        shadowProxy.castShadow = true;
-        shadowProxy.shadow.mapSize.set(1024, 1024);
-        shadowProxy.shadow.camera.near = 0.2;
-        shadowProxy.shadow.camera.far = 16;
-        shadowProxy.shadow.camera.left = -3.2;
-        shadowProxy.shadow.camera.right = 3.2;
-        shadowProxy.shadow.camera.top = 3.2;
-        shadowProxy.shadow.camera.bottom = -3.2;
-        shadowProxy.shadow.bias = -0.0005;
-        shadowProxy.shadow.radius = 5;
-        lightGroup.add(shadowProxy, shadowProxy.target);
-        shadowCasterAssigned = true;
-      }
+      lightGroup.add(light);
+      previewLights.push(light);
     }
-    lightGroup.add(light);
-    previewLights.push(light);
   }
   updatePreviewBackground();
 }
@@ -1583,6 +1725,10 @@ function handleHostMessage(message) {
   }
   if (message.type === "assetStaged") {
     loadModel(message.assetUrl, message.fileName, { animation: message.animation || null });
+    return;
+  }
+  if (message.type === "hdriStaged") {
+    loadHdriEnvironment(message.hdriUrl, message.fileName, message.format);
     return;
   }
   if (message.type === "renderProgress") {

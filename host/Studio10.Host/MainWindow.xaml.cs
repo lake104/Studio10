@@ -29,8 +29,13 @@ public partial class MainWindow : Window
         ".glb", ".gltf", ".fbx", ".obj", ".stl", ".ply", ".dae", ".abc", ".usd", ".usda", ".usdc", ".usdz", ".blend"
     };
     private const string SceneExtension = ".s10";
+    private static readonly HashSet<string> SupportedHdriExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".hdr", ".exr"
+    };
     private readonly BlenderWorkerClient _worker = new();
     private readonly Dictionary<string, StagedAsset> _stagedAssets = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, StagedHdri> _stagedHdris = new(StringComparer.Ordinal);
     private IReadOnlyList<StudioPreset> _presets = [];
     private string _cacheRoot = "";
     private bool _workerReady;
@@ -57,6 +62,7 @@ public partial class MainWindow : Window
                 "Cache");
             Directory.CreateDirectory(Path.Combine(_cacheRoot, "assets"));
             Directory.CreateDirectory(Path.Combine(_cacheRoot, "renders"));
+            Directory.CreateDirectory(Path.Combine(_cacheRoot, "hdri"));
 
             var uiRoot = runtime.UiRoot;
             if (!Directory.Exists(uiRoot) || !File.Exists(Path.Combine(uiRoot, "index.html")))
@@ -146,6 +152,9 @@ public partial class MainWindow : Window
                     break;
                 case "openFile":
                     await OpenGlbDialogAsync();
+                    break;
+                case "openHdri":
+                    await OpenHdriDialogAsync();
                     break;
                 case "stageDroppedFiles":
                     await StageDroppedFilesFromObjectsAsync(e.AdditionalObjects);
@@ -243,7 +252,9 @@ public partial class MainWindow : Window
             if (item is CoreWebView2File file && !string.IsNullOrEmpty(file.Path) && File.Exists(file.Path))
             {
                 var ext = Path.GetExtension(file.Path);
-                if (SupportedModelExtensions.Contains(ext) || string.Equals(ext, SceneExtension, StringComparison.OrdinalIgnoreCase))
+                if (SupportedModelExtensions.Contains(ext) ||
+                    string.Equals(ext, SceneExtension, StringComparison.OrdinalIgnoreCase) ||
+                    SupportedHdriExtensions.Contains(ext))
                 {
                     modelPaths.Add(file.Path);
                 }
@@ -278,9 +289,15 @@ public partial class MainWindow : Window
 
     private async Task StageFileAsync(string sourcePath)
     {
-        if (string.Equals(Path.GetExtension(sourcePath), SceneExtension, StringComparison.OrdinalIgnoreCase))
+        var sourceExt = Path.GetExtension(sourcePath);
+        if (string.Equals(sourceExt, SceneExtension, StringComparison.OrdinalIgnoreCase))
         {
             await LoadSceneFromPathAsync(sourcePath);
+            return;
+        }
+        if (SupportedHdriExtensions.Contains(sourceExt))
+        {
+            await StageHdriFileAsync(sourcePath);
             return;
         }
         var fileInfo = new FileInfo(sourcePath);
@@ -405,6 +422,56 @@ public partial class MainWindow : Window
         SendAssetStaged(target.Url, safeName, animation);
     }
 
+    private async Task OpenHdriDialogAsync()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Studio10 - HDRI 환경광 파일 열기",
+            Filter = "HDRI 환경광 파일 (*.hdr;*.exr)|*.hdr;*.exr|Radiance HDR (*.hdr)|*.hdr|OpenEXR (*.exr)|*.exr",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+        await StageHdriFileAsync(dialog.FileName);
+    }
+
+    private async Task StageHdriFileAsync(string sourcePath)
+    {
+        var fileInfo = new FileInfo(sourcePath);
+        if (!fileInfo.Exists || !SupportedHdriExtensions.Contains(fileInfo.Extension))
+        {
+            throw new InvalidDataException("지원되는 HDRI 환경광 파일(.hdr, .exr)을 선택하세요.");
+        }
+        if (fileInfo.Length > MaximumStagedFileBytes)
+        {
+            throw new InvalidDataException("HDRI 파일은 200 MB 이하만 불러올 수 있습니다.");
+        }
+
+        var hdriDir = Path.Combine(_cacheRoot, "hdri");
+        Directory.CreateDirectory(hdriDir);
+        var stem = SanitizeFileStem(Path.GetFileNameWithoutExtension(fileInfo.Name), "env");
+        var ext = fileInfo.Extension.ToLowerInvariant();
+        var stagedFileName = $"{Guid.NewGuid():N}_{stem}{ext}";
+        var stagedPath = Path.Combine(hdriDir, stagedFileName);
+        await using (var src = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true))
+        await using (var dst = new FileStream(stagedPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true))
+        {
+            await src.CopyToAsync(dst);
+        }
+        var hdriUrl = $"https://cache.studio10.local/hdri/{Uri.EscapeDataString(stagedFileName)}";
+        _stagedHdris[hdriUrl] = new StagedHdri(stagedPath, fileInfo.Name);
+        SendToUi(new
+        {
+            type = "hdriStaged",
+            hdriUrl,
+            fileName = fileInfo.Name,
+            format = ext.TrimStart('.').ToUpperInvariant()
+        });
+    }
+
     private (string Path, string Url) CreateStagedPath(string originalFileName)
     {
         var stem = Path.GetFileNameWithoutExtension(originalFileName);
@@ -472,6 +539,17 @@ public partial class MainWindow : Window
                 Mp4Path = Path.Combine(_cacheRoot, "renders", $"{request.JobId}.mp4")
             }
             : null;
+        var resolvedHdri = request.Studio.Hdri;
+        if (resolvedHdri.Enabled && !string.IsNullOrWhiteSpace(resolvedHdri.AssetUrl))
+        {
+            if (!_stagedHdris.TryGetValue(resolvedHdri.AssetUrl, out var stagedHdri) || !File.Exists(stagedHdri.Path))
+            {
+                throw new InvalidDataException("불러온 HDRI 환경광 파일이 캐시에 없습니다. 다시 불러와 주세요.");
+            }
+            resolvedHdri = resolvedHdri with { FilePath = stagedHdri.Path, FileName = stagedHdri.FileName };
+        }
+        var hdriActive = resolvedHdri.Enabled &&
+            (!string.IsNullOrWhiteSpace(resolvedHdri.FilePath) || !string.IsNullOrWhiteSpace(resolvedHdri.AssetId));
         request = request with
         {
             Input = ResolveInput(request.Input, asset),
@@ -483,7 +561,8 @@ public partial class MainWindow : Window
                 Position = ConvertThreeToBlender(request.Camera.Position),
                 Target = ConvertThreeToBlender(request.Camera.Target)
             },
-            Lights = request.Lights.Select(ConvertThreeLightToBlender).ToArray()
+            Studio = request.Studio with { Hdri = resolvedHdri },
+            Lights = hdriActive ? [] : request.Lights.Select(ConvertThreeLightToBlender).ToArray()
         };
 
         var snapshot = message.TryGetProperty("snapshot", out var snapshotElement)
@@ -1161,4 +1240,5 @@ public partial class MainWindow : Window
     }
 
     private sealed record StagedAsset(string Path, string PreviewGlbPath, string FileName, AnimationMetadata Animation);
+    private sealed record StagedHdri(string Path, string FileName);
 }

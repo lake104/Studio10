@@ -104,7 +104,14 @@ internal sealed record FloorSettings(
     double Specular,
     bool ShadowCatcherOnly);
 
-internal sealed record HdriSettings(bool Enabled, string AssetId, double Strength, double RotationDeg);
+internal sealed record HdriSettings(
+    bool Enabled,
+    string AssetId,
+    double Strength,
+    double RotationDeg,
+    string? AssetUrl = null,
+    string? FilePath = null,
+    string? FileName = null);
 
 internal sealed record LightSettings(
     string Id,

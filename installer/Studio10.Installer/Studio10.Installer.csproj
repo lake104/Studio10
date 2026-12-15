@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <Product>Studio10 Setup</Product>
+    <AssemblyTitle>Studio10 Installer</AssemblyTitle>
+    <Description>Studio10 Installer (.NET 8 Runtime + Blender 4.2 LTS + Studio10)</Description>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(InstallerPayloadPath)' != ''">
+    <EmbeddedResource Include="$(InstallerPayloadPath)">
+      <LogicalName>Studio10.InstallPayload.zip</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+</Project>

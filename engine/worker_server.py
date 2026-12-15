@@ -240,12 +240,19 @@ def validate_request(payload):
         for color_field in color_fields:
             if color_field in section:
                 hex_to_linear_rgb(section[color_field])
-    if hdri.get("enabled", False) and not isinstance(hdri.get("assetId"), str):
-        raise ValueError("studio.hdri.assetId must be a string when HDRI is enabled.")
-    if hdri.get("enabled", False) and not all(
-        character.isalnum() or character in ("_", "-") for character in hdri["assetId"]
-    ):
-        raise ValueError("studio.hdri.assetId may only contain letters, numbers, underscores, and hyphens.")
+    if hdri.get("enabled", False):
+        hdri_file = hdri.get("filePath")
+        hdri_asset_id = hdri.get("assetId")
+        if isinstance(hdri_file, str) and hdri_file.strip():
+            if not os.path.isabs(hdri_file) or not os.path.isfile(hdri_file):
+                raise ValueError("studio.hdri.filePath must point to an existing HDRI file.")
+            if os.path.splitext(hdri_file)[1].lower() not in (".hdr", ".exr"):
+                raise ValueError("studio.hdri.filePath must be a .hdr or .exr file.")
+        else:
+            if not isinstance(hdri_asset_id, str) or not hdri_asset_id:
+                raise ValueError("studio.hdri.filePath or studio.hdri.assetId is required when HDRI is enabled.")
+            if not all(character.isalnum() or character in ("_", "-") for character in hdri_asset_id):
+                raise ValueError("studio.hdri.assetId may only contain letters, numbers, underscores, and hyphens.")
     lights = payload.get("lights", [])
     if not isinstance(lights, list) or len(lights) > 6:
         raise ValueError("lights must be an array containing at most six lights.")
@@ -648,13 +655,27 @@ def _index_texture_files(source_dir):
     return by_name, by_stem
 
 
+def _iter_object_materials(obj):
+    seen = set()
+    if getattr(obj, "material_slots", None):
+        for slot in obj.material_slots:
+            if slot.material is not None and slot.material not in seen:
+                seen.add(slot.material)
+                yield slot.material
+    if getattr(obj, "data", None) is not None and getattr(obj.data, "materials", None):
+        for mat in obj.data.materials:
+            if mat is not None and mat not in seen:
+                seen.add(mat)
+                yield mat
+
+
 def _collect_object_images(objects):
     images = set()
     for obj in objects:
         if obj.type != "MESH" or obj.data is None:
             continue
-        for mat in obj.data.materials:
-            if mat is None or not mat.use_nodes or mat.node_tree is None:
+        for mat in _iter_object_materials(obj):
+            if not mat.use_nodes or mat.node_tree is None:
                 continue
             for node in mat.node_tree.nodes:
                 if node.type == "TEX_IMAGE" and node.image is not None:
@@ -726,6 +747,8 @@ def _apply_missing_obj_mtl_textures(obj_path, imported_objects):
     source_dir = os.path.dirname(os.path.realpath(obj_path))
     by_name, by_stem = _index_texture_files(source_dir)
 
+    mat_maps_lower = {k.lower().strip(): v for k, v in mat_maps.items()}
+
     def _find_tex(tex_ref):
         rel = tex_ref.strip().strip('"').replace("\\", os.sep).replace("/", os.sep)
         cand = os.path.join(source_dir, rel)
@@ -740,17 +763,36 @@ def _apply_missing_obj_mtl_textures(obj_path, imported_objects):
     for obj in imported_objects:
         if obj.type != "MESH" or obj.data is None:
             continue
-        for mat in obj.data.materials:
-            if mat is None:
-                continue
-            maps = mat_maps.get(mat.name) or mat_maps.get(mat.name.split(".")[0])
-            if not maps:
-                continue
+        for mat in _iter_object_materials(obj):
+            base_mat_name = mat.name.split(".")[0]
+            maps = (
+                mat_maps.get(mat.name)
+                or mat_maps.get(base_mat_name)
+                or mat_maps_lower.get(mat.name.lower().strip())
+                or mat_maps_lower.get(base_mat_name.lower().strip())
+            )
             mat.use_nodes = True
             nodes = mat.node_tree.nodes
             links = mat.node_tree.links
             principled = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
             if principled is None:
+                continue
+
+            # Guard against common broken .mtl files that write 'd 0.0' on opaque textured models.
+            has_alpha_map = bool(maps and "map_d" in maps)
+            alpha_sock = principled.inputs.get("Alpha")
+            if alpha_sock is not None and not has_alpha_map:
+                if not alpha_sock.is_linked and float(alpha_sock.default_value) <= 0.001:
+                    alpha_sock.default_value = 1.0
+                elif alpha_sock.is_linked:
+                    from_node = alpha_sock.links[0].from_node
+                    if from_node.type != "TEX_IMAGE":
+                        has_tex_upstream = any(n.type == "TEX_IMAGE" for n in nodes if any(o.is_linked for o in n.outputs))
+                        if from_node.type == "MATH" and any(abs(float(inp.default_value)) <= 1e-4 for inp in from_node.inputs if not inp.is_linked):
+                            links.remove(alpha_sock.links[0])
+                            alpha_sock.default_value = 1.0
+
+            if not maps:
                 continue
             for key, socket_name, colorspace in (
                 ("map_kd", "Base Color", "sRGB"),
@@ -762,12 +804,16 @@ def _apply_missing_obj_mtl_textures(obj_path, imported_objects):
                 if key not in maps:
                     continue
                 sock = principled.inputs.get(socket_name)
-                if sock is None or sock.is_linked:
+                if sock is None:
                     continue
+                if sock.is_linked:
+                    linked_node = sock.links[0].from_node
+                    if linked_node.type == "TEX_IMAGE" and linked_node.image is not None and linked_node.image.size[0] > 0:
+                        continue
                 found = _find_tex(maps[key])
                 if not found:
                     continue
-                img = bpy.data.images.load(found, check_existing=True)
+                img = bpy.data.images.load(found, check_existing=False)
                 try:
                     img.colorspace_settings.name = colorspace
                 except Exception:
@@ -776,9 +822,13 @@ def _apply_missing_obj_mtl_textures(obj_path, imported_objects):
                     img.pack()
                 except Exception:
                     pass
-                tex_node = nodes.new("ShaderNodeTexImage")
-                tex_node.image = img
-                links.new(tex_node.outputs["Color"], sock)
+                if sock.is_linked and sock.links[0].from_node.type == "TEX_IMAGE":
+                    tex_node = sock.links[0].from_node
+                    tex_node.image = img
+                else:
+                    tex_node = nodes.new("ShaderNodeTexImage")
+                    tex_node.image = img
+                    links.new(tex_node.outputs["Color"], sock)
 
 
 def resolve_and_pack_textures(source_path, imported_objects):
@@ -861,19 +911,60 @@ def ensure_gltf_exportable_materials(imported_objects):
     for obj in imported_objects:
         if obj.type != "MESH" or obj.data is None:
             continue
-        for mat in obj.data.materials:
-            if mat is None or not mat.use_nodes or mat.node_tree is None:
+        mesh = obj.data
+        color_attrs = getattr(mesh, "color_attributes", None)
+        active_color_name = None
+        if color_attrs and len(color_attrs) > 0:
+            active_attr = color_attrs.active_color or color_attrs[0]
+            active_color_name = active_attr.name
+
+        existing_mats = list(_iter_object_materials(obj))
+        # Ensure meshes with vertex colors (e.g. Tripo AI / scanner OBJ, PLY, FBX, GLB) always have a material.
+        if active_color_name and not existing_mats:
+            vmat = bpy.data.materials.new(name=f"Studio10_VertexColor_{obj.name}")
+            vmat.use_nodes = True
+            nodes = vmat.node_tree.nodes
+            links = vmat.node_tree.links
+            principled = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
+            if principled is not None:
+                principled.inputs["Roughness"].default_value = 0.55
+                principled.inputs["Metallic"].default_value = 0.0
+                vcol_node = nodes.new("ShaderNodeVertexColor")
+                vcol_node.layer_name = active_color_name
+                links.new(vcol_node.outputs["Color"], principled.inputs["Base Color"])
+            if len(mesh.materials) == 0:
+                mesh.materials.append(vmat)
+            else:
+                for idx in range(len(mesh.materials)):
+                    if mesh.materials[idx] is None:
+                        mesh.materials[idx] = vmat
+            existing_mats = [vmat]
+
+        for mat in existing_mats:
+            if not mat.use_nodes:
+                mat.use_nodes = True
+            if mat.node_tree is None:
                 continue
             nodes = mat.node_tree.nodes
             links = mat.node_tree.links
-            if any(node.type == "BSDF_PRINCIPLED" for node in nodes):
-                continue
+            principled = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
             tex_nodes = [node for node in nodes if node.type == "TEX_IMAGE" and node.image is not None]
             output_node = next((node for node in nodes if node.type == "OUTPUT_MATERIAL"), None)
-            if tex_nodes and output_node is not None:
-                principled = nodes.new("ShaderNodeBsdfPrincipled")
-                links.new(tex_nodes[0].outputs["Color"], principled.inputs["Base Color"])
-                links.new(principled.outputs["BSDF"], output_node.inputs["Surface"])
+            if principled is None:
+                if (tex_nodes or active_color_name) and output_node is not None:
+                    principled = nodes.new("ShaderNodeBsdfPrincipled")
+                    links.new(principled.outputs["BSDF"], output_node.inputs["Surface"])
+            if principled is not None:
+                base_sock = principled.inputs.get("Base Color")
+                if base_sock is not None and not base_sock.is_linked:
+                    if tex_nodes:
+                        links.new(tex_nodes[0].outputs["Color"], base_sock)
+                    elif active_color_name:
+                        has_vcol = any(n.type in ("VERTEX_COLOR", "ATTRIBUTE") for n in nodes)
+                        if not has_vcol:
+                            vcol_node = nodes.new("ShaderNodeVertexColor")
+                            vcol_node.layer_name = active_color_name
+                            links.new(vcol_node.outputs["Color"], base_sock)
 
 
 def load_or_reuse_models(model_inputs):
@@ -917,6 +1008,8 @@ def load_or_reuse_models(model_inputs):
                     bpy.data.objects.remove(obj, do_unlink=True)
             remove_cached_model()
             raise ValueError("The selected 3D model did not contain any mesh objects.")
+
+        ensure_gltf_exportable_materials(imported_objects)
 
         animation_meta = scan_animation_metadata(imported_objects, scene_meta)
         outer_root = bpy.data.objects.new(f"Studio10_ModelOuter_{idx}", None)
@@ -1069,8 +1162,14 @@ def apply_floor_material_profile(material, material_type, base_color):
         links.new(texture.outputs["Fac"], bump.inputs["Height"])
         links.new(bump.outputs["Normal"], principled.inputs["Normal"])
     elif material_type == "MIRROR":
+        # True silver-chrome mirror with razor-sharp reflections.
+        mirror_rgb = tuple(max(0.88, min(0.99, c)) for c in base_color)
+        principled.inputs["Base Color"].default_value = (*mirror_rgb, 1.0)
         principled.inputs["Metallic"].default_value = 1.0
-        principled.inputs["Roughness"].default_value = min(0.03, float(principled.inputs["Roughness"].default_value))
+        principled.inputs["Roughness"].default_value = min(0.008, float(principled.inputs["Roughness"].default_value))
+        spec = principled.inputs.get("Specular IOR Level") or principled.inputs.get("Specular")
+        if spec:
+            spec.default_value = 1.0
         coat = principled.inputs.get("Coat Weight") or principled.inputs.get("Clearcoat")
         if coat:
             coat.default_value = 1.0
@@ -1078,20 +1177,52 @@ def apply_floor_material_profile(material, material_type, base_color):
         if coat_roughness:
             coat_roughness.default_value = 0.0
     elif material_type == "GLASS":
-        principled.inputs["Metallic"].default_value = 0.0
-        principled.inputs["Roughness"].default_value = min(0.06, float(principled.inputs["Roughness"].default_value))
-        transmission = principled.inputs.get("Transmission Weight") or principled.inputs.get("Transmission")
-        if transmission:
-            transmission.default_value = 0.92
-        ior = principled.inputs.get("IOR")
-        if ior:
-            ior.default_value = 1.52
-        coat = principled.inputs.get("Coat Weight") or principled.inputs.get("Clearcoat")
-        if coat:
-            coat.default_value = 0.35
-        coat_roughness = principled.inputs.get("Coat Roughness") or principled.inputs.get("Clearcoat Roughness")
-        if coat_roughness:
-            coat_roughness.default_value = 0.02
+        # Luminous crystal-clear sparkling glass: true 4% Fresnel transparency + crisp light glints + subtle micro-sparkle.
+        nodes.clear()
+        output = nodes.new("ShaderNodeOutputMaterial")
+        glass_bsdf = nodes.new("ShaderNodeBsdfGlass")
+        glass_bsdf.inputs["Color"].default_value = (0.96, 0.995, 1.0, 1.0)
+        glass_bsdf.inputs["Roughness"].default_value = 0.006
+        glass_bsdf.inputs["IOR"].default_value = 1.52
+
+        # Subtle micro-crystal sparkle on the top specular layer without blurring transparency.
+        tex_coord = nodes.new("ShaderNodeTexCoord")
+        sparkle_noise = nodes.new("ShaderNodeTexNoise")
+        sparkle_noise.inputs["Scale"].default_value = 220.0
+        sparkle_noise.inputs["Detail"].default_value = 3.0
+        sparkle_bump = nodes.new("ShaderNodeBump")
+        sparkle_bump.inputs["Strength"].default_value = 0.012
+        sparkle_bump.inputs["Distance"].default_value = 0.002
+        links.new(tex_coord.outputs["Object"], sparkle_noise.inputs["Vector"])
+        links.new(sparkle_noise.outputs["Fac"], sparkle_bump.inputs["Height"])
+
+        glossy_bsdf = nodes.new("ShaderNodeBsdfGlossy")
+        glossy_bsdf.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+        glossy_bsdf.inputs["Roughness"].default_value = 0.015
+        links.new(sparkle_bump.outputs["Normal"], glossy_bsdf.inputs["Normal"])
+
+        layer_weight = nodes.new("ShaderNodeLayerWeight")
+        layer_weight.inputs["Blend"].default_value = 0.08
+
+        sparkle_mix = nodes.new("ShaderNodeMixShader")
+        links.new(layer_weight.outputs["Fresnel"], sparkle_mix.inputs["Fac"])
+        links.new(glass_bsdf.outputs["BSDF"], sparkle_mix.inputs[1])
+        links.new(glossy_bsdf.outputs["BSDF"], sparkle_mix.inputs[2])
+
+        light_path = nodes.new("ShaderNodeLightPath")
+        transparent_bsdf = nodes.new("ShaderNodeBsdfTransparent")
+        transparent_bsdf.inputs["Color"].default_value = (0.97, 0.995, 1.0, 1.0)
+
+        shadow_mix = nodes.new("ShaderNodeMixShader")
+        links.new(light_path.outputs["Is Shadow Ray"], shadow_mix.inputs["Fac"])
+        links.new(sparkle_mix.outputs["Shader"], shadow_mix.inputs[1])
+        links.new(transparent_bsdf.outputs["BSDF"], shadow_mix.inputs[2])
+        links.new(shadow_mix.outputs["Shader"], output.inputs["Surface"])
+
+        volume_abs = nodes.new("ShaderNodeVolumeAbsorption")
+        volume_abs.inputs["Color"].default_value = (0.86, 0.98, 0.98, 1.0)
+        volume_abs.inputs["Density"].default_value = 0.18
+        links.new(volume_abs.outputs["Volume"], output.inputs["Volume"])
     elif material_type == "BRICK":
         apply_brick_material_profile(material, base_color, scale=4.5)
     elif material_type == "WOOD_FLOOR":
@@ -1142,10 +1273,20 @@ def apply_brick_material_profile(material, base_color, scale=5.0):
     links.new(bump.outputs["Normal"], principled.inputs["Normal"])
 
 
+def is_hdri_active(studio):
+    hdri = (studio or {}).get("hdri") or {}
+    if not hdri.get("enabled", False):
+        return False
+    file_path = hdri.get("filePath")
+    asset_id = hdri.get("assetId")
+    return bool((isinstance(file_path, str) and file_path.strip()) or (isinstance(asset_id, str) and asset_id.strip()))
+
+
 def add_floor_and_backdrop(studio):
     wall = studio["wall"]
     floor_settings = studio["floor"]
     backdrop_type = str(studio.get("backdropType", "CYCLORAMA")).upper()
+    hdri_active = is_hdri_active(studio)
     distance = max(1.5, min(8.0, float(wall.get("distanceFromCenter", 3.5))))
     radius = max(0.1, min(3.0, float(wall.get("curvatureRadius", 1.2))))
     base_color = hex_to_linear_rgb(wall.get("colorHex", "#E6E8EC"))
@@ -1172,23 +1313,52 @@ def add_floor_and_backdrop(studio):
     )
     apply_floor_material_profile(floor_material, material_type, floor_color)
 
-    bpy.ops.mesh.primitive_plane_add(size=200.0, location=(0.0, 0.0, -0.002))
-    floor = bpy.context.object
-    floor.name = "Studio_Floor"
-    floor.data.materials.append(floor_material)
     if material_type == "GLASS":
-        # Add a dark architectural base underneath the glass floor for realistic reflection and depth.
-        base_mat = create_material("Studio_Glass_Base_Material", (0.015, 0.018, 0.024), 0.35, 0.4)
-        bpy.ops.mesh.primitive_plane_add(size=200.0, location=(0.0, 0.0, -0.035))
+        # Endless flat crystal-clear glass plain with physical slab thickness above a deep dark abyss floor.
+        glass_size = 600.0 if backdrop_type in ("FLOOR_ONLY", "FLAT") else 200.0
+        bpy.ops.mesh.primitive_plane_add(size=glass_size, location=(0.0, 0.0, -0.0005))
+        floor = bpy.context.object
+        floor.name = "Studio_Floor"
+        solidify = floor.modifiers.new("Glass_Slab_Thickness", "SOLIDIFY")
+        solidify.thickness = 0.055
+        solidify.offset = -1.0
+        floor.data.materials.append(floor_material)
+
+        # Clean luminous icy-pearl sub-floor with a soft radial light pool under the model (no pool/tile pattern).
+        base_mat = create_material("Studio_Glass_Base_Material", (0.24, 0.33, 0.44), 0.35, 0.4)
+        b_nodes = base_mat.node_tree.nodes
+        b_links = base_mat.node_tree.links
+        b_principled = b_nodes.get("Principled BSDF")
+        b_coord = b_nodes.new("ShaderNodeTexCoord")
+        b_grad = b_nodes.new("ShaderNodeTexGradient")
+        b_grad.gradient_type = "SPHERICAL"
+        b_map = b_nodes.new("ShaderNodeMapping")
+        b_map.inputs["Scale"].default_value = (0.16, 0.16, 0.16)
+        b_ramp = b_nodes.new("ShaderNodeValToRGB")
+        b_ramp.color_ramp.elements[0].position = 0.0
+        b_ramp.color_ramp.elements[0].color = (0.12, 0.18, 0.27, 1.0)
+        b_ramp.color_ramp.elements[1].position = 1.0
+        b_ramp.color_ramp.elements[1].color = (0.62, 0.78, 0.92, 1.0)
+        b_links.new(b_coord.outputs["Object"], b_map.inputs["Vector"])
+        b_links.new(b_map.outputs["Vector"], b_grad.inputs["Vector"])
+        b_links.new(b_grad.outputs["Fac"], b_ramp.inputs["Fac"])
+        b_links.new(b_ramp.outputs["Color"], b_principled.inputs["Base Color"])
+        bpy.ops.mesh.primitive_plane_add(size=glass_size, location=(0.0, 0.0, -0.18))
         glass_base = bpy.context.object
         glass_base.name = "Studio_Glass_Base"
         glass_base.data.materials.append(base_mat)
-    if bool(floor_settings.get("shadowCatcherOnly", False)):
+    else:
+        floor_size = 600.0 if (material_type == "MIRROR" and backdrop_type in ("FLOOR_ONLY", "FLAT")) else 200.0
+        bpy.ops.mesh.primitive_plane_add(size=floor_size, location=(0.0, 0.0, -0.0005))
+        floor = bpy.context.object
+        floor.name = "Studio_Floor"
+        floor.data.materials.append(floor_material)
+    if bool(floor_settings.get("shadowCatcherOnly", False)) or (hdri_active and material_type not in ("GLASS", "MIRROR")):
         if not hasattr(floor, "is_shadow_catcher"):
             raise RuntimeError("This Blender build does not support Cycles shadow catcher objects.")
         floor.is_shadow_catcher = True
 
-    if backdrop_type in ("FLOOR_ONLY", "FLAT", "SHADOW_CATCHER", "TRANSPARENT_SHADOW"):
+    if hdri_active or backdrop_type in ("FLOOR_ONLY", "FLAT", "SHADOW_CATCHER", "TRANSPARENT_SHADOW"):
         return
     if backdrop_type in ("CORNER", "BRICK_WALL"):
         if backdrop_type == "BRICK_WALL":
@@ -1212,7 +1382,12 @@ def add_floor_and_backdrop(studio):
     width = max(8.0, distance * 3.0)
     height = max(6.0, distance * 2.0)
     steps = 24
-    profile = [(-distance * 2.0, 0.0), (distance - radius, 0.0)]
+    # Keep specialized floors (glass, mirror, wood, etc.) uncovered by starting the cyclorama at the curve base.
+    profile = (
+        [(distance - radius, 0.0)]
+        if material_type != "MATTE_PAPER"
+        else [(-distance * 2.0, 0.0), (distance - radius, 0.0)]
+    )
     for step in range(1, steps + 1):
         angle = math.pi * 0.5 * step / steps
         y = distance - radius + radius * math.sin(angle)
@@ -1407,7 +1582,7 @@ def setup_camera(scene, camera_settings, bounds):
     scene.camera = camera
 
 
-def setup_world(scene, hdri):
+def setup_world(scene, hdri, studio=None):
     world = scene.world
     if world is None:
         world = bpy.data.worlds.new("Studio_World")
@@ -1418,17 +1593,21 @@ def setup_world(scene, hdri):
     output = world.node_tree.nodes.new("ShaderNodeOutputWorld")
     world.node_tree.links.new(background.outputs["Background"], output.inputs["Surface"])
     if hdri.get("enabled", False):
-        asset_id = str(hdri.get("assetId", ""))
-        workspace_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        candidates = [
-            os.path.join(workspace_root, "engine", "assets", "hdri", asset_id + ".exr"),
-            os.path.join(workspace_root, "engine", "assets", "hdri", asset_id + ".hdr"),
-        ]
-        asset_path = next((path for path in candidates if os.path.isfile(path)), None)
-        if asset_path is None:
-            raise FileNotFoundError("Requested HDRI asset was not found: %s" % asset_id)
+        hdri_file = hdri.get("filePath")
+        if isinstance(hdri_file, str) and hdri_file.strip() and os.path.isfile(hdri_file):
+            asset_path = hdri_file
+        else:
+            asset_id = str(hdri.get("assetId", ""))
+            workspace_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            candidates = [
+                os.path.join(workspace_root, "engine", "assets", "hdri", asset_id + ".exr"),
+                os.path.join(workspace_root, "engine", "assets", "hdri", asset_id + ".hdr"),
+            ]
+            asset_path = next((path for path in candidates if os.path.isfile(path)), None)
+            if asset_path is None:
+                raise FileNotFoundError("Requested HDRI asset was not found: %s" % asset_id)
         environment = world.node_tree.nodes.new("ShaderNodeTexEnvironment")
-        environment.image = bpy.data.images.load(asset_path, check_existing=True)
+        environment.image = bpy.data.images.load(asset_path, check_existing=False)
         texcoord = world.node_tree.nodes.new("ShaderNodeTexCoord")
         mapping = world.node_tree.nodes.new("ShaderNodeMapping")
         mapping.inputs["Rotation"].default_value[2] = math.radians(float(hdri.get("rotationDeg", 0.0)))
@@ -1436,10 +1615,37 @@ def setup_world(scene, hdri):
         links.new(texcoord.outputs["Generated"], mapping.inputs["Vector"])
         links.new(mapping.outputs["Vector"], environment.inputs["Vector"])
         links.new(environment.outputs["Color"], background.inputs["Color"])
-        background.inputs["Strength"].default_value = float(hdri.get("strength", 0.4))
+        background.inputs["Strength"].default_value = float(hdri.get("strength", 1.0))
     else:
-        background.inputs["Color"].default_value = (0.16, 0.18, 0.22, 1.0)
-        background.inputs["Strength"].default_value = 0.35
+        backdrop_type = str((studio or {}).get("backdropType", "")).upper()
+        floor_type = str((studio or {}).get("floor", {}).get("materialType", "")).upper()
+        if backdrop_type in ("FLOOR_ONLY", "FLAT") or floor_type in ("MIRROR", "GLASS"):
+            wall = (studio or {}).get("wall", {})
+            horizon_rgb = hex_to_linear_rgb(wall.get("colorHex", "#263040"))
+            zenith_rgb = hex_to_linear_rgb(wall.get("gradientTopHex", "#0E121A"))
+            nodes = world.node_tree.nodes
+            links = world.node_tree.links
+            texcoord = nodes.new("ShaderNodeTexCoord")
+            sep = nodes.new("ShaderNodeSeparateXYZ")
+            ramp = nodes.new("ShaderNodeValToRGB")
+            ramp.color_ramp.elements[0].position = 0.0
+            ramp.color_ramp.elements[0].color = (*horizon_rgb, 1.0)
+            mid = ramp.color_ramp.elements.new(0.18)
+            mid.color = (
+                min(1.0, horizon_rgb[0] * 1.45 + 0.04),
+                min(1.0, horizon_rgb[1] * 1.45 + 0.05),
+                min(1.0, horizon_rgb[2] * 1.5 + 0.06),
+                1.0,
+            )
+            ramp.color_ramp.elements[-1].position = 0.65
+            ramp.color_ramp.elements[-1].color = (*zenith_rgb, 1.0)
+            links.new(texcoord.outputs["Generated"], sep.inputs["Vector"])
+            links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+            links.new(ramp.outputs["Color"], background.inputs["Color"])
+            background.inputs["Strength"].default_value = max(0.55, float(hdri.get("strength", 0.55)))
+        else:
+            background.inputs["Color"].default_value = (0.16, 0.18, 0.22, 1.0)
+            background.inputs["Strength"].default_value = 0.35
 
 
 def clear_generated_objects():
@@ -1480,19 +1686,22 @@ def setup_scene(payload, bounds, analysis):
         RENDER_TIME_LIMIT_SECONDS,
         float(engine.get("maxTimeBudgetSec", 12.0)),
     )
+    hdri_active = is_hdri_active(studio)
+    floor_material_type = str(studio.get("floor", {}).get("materialType", "")).upper()
+    needs_optical_bounces = analysis["isTransparent"] or floor_material_type in ("GLASS", "MIRROR")
     requested_bounces = int(engine.get("maxBounces", 3))
-    scene.cycles.max_bounces = max(5, requested_bounces) if analysis["isTransparent"] else min(3, requested_bounces)
+    scene.cycles.max_bounces = max(8, requested_bounces) if floor_material_type == "GLASS" else (max(5, requested_bounces) if needs_optical_bounces else min(3, requested_bounces))
     scene.cycles.diffuse_bounces = 1
-    scene.cycles.glossy_bounces = 3 if analysis["isTransparent"] else 2
-    scene.cycles.transmission_bounces = 4 if analysis["isTransparent"] else 2
-    scene.cycles.transparent_max_bounces = 6 if analysis["isTransparent"] else 4
+    scene.cycles.glossy_bounces = 5 if floor_material_type in ("GLASS", "MIRROR") else (3 if analysis["isTransparent"] else 2)
+    scene.cycles.transmission_bounces = 8 if floor_material_type == "GLASS" else (4 if analysis["isTransparent"] else 2)
+    scene.cycles.transparent_max_bounces = 8 if needs_optical_bounces else 4
     scene.cycles.volume_bounces = 0
     # Blender 4.x exposes the legacy filter_glossy threshold as blur_glossy.
-    scene.cycles.blur_glossy = 1.0 if analysis["isTransparent"] else 0.0
+    scene.cycles.blur_glossy = 0.0 if floor_material_type in ("GLASS", "MIRROR") else (1.0 if analysis["isTransparent"] else 0.0)
     scene.cycles.caustics_reflective = False
     scene.cycles.caustics_refractive = False
-    scene.cycles.sample_clamp_direct = 10.0
-    scene.cycles.sample_clamp_indirect = 4.0
+    scene.cycles.sample_clamp_direct = 20.0 if (hdri_active or floor_material_type in ("GLASS", "MIRROR")) else 10.0
+    scene.cycles.sample_clamp_indirect = 8.0 if (hdri_active or floor_material_type in ("GLASS", "MIRROR")) else 4.0
     scene.cycles.light_sampling_threshold = 0.01
     scene.cycles.use_light_tree = False
     scene.cycles.use_denoising = bool(engine.get("useDenoise", True))
@@ -1526,12 +1735,13 @@ def setup_scene(payload, bounds, analysis):
     scene.render.filepath = output["filePath"]
 
     add_floor_and_backdrop(studio)
-    for light in payload.get("lights", []):
-        if light.get("enabled", True):
-            light_object = create_light(light, bounds["center"])
-            if studio.get("presetId") == "warm_daylight" and light.get("id") == "sun_spot":
-                create_window_blinds_gobo(light_object, bounds["center"])
-    setup_world(scene, studio["hdri"])
+    if not hdri_active:
+        for light in payload.get("lights", []):
+            if light.get("enabled", True):
+                light_object = create_light(light, bounds["center"])
+                if studio.get("presetId") == "warm_daylight" and light.get("id") == "sun_spot":
+                    create_window_blinds_gobo(light_object, bounds["center"])
+    setup_world(scene, studio["hdri"], studio)
     setup_camera(scene, payload["camera"], bounds)
 
     if studio.get("backdropType", "").upper() in ("SHADOW_CATCHER", "TRANSPARENT_SHADOW"):
