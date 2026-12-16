@@ -85,6 +85,7 @@ public partial class MainWindow : Window
             var core = Browser.CoreWebView2;
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.AreDevToolsEnabled = false;
+            core.Settings.AreBrowserAcceleratorKeysEnabled = false;
             core.SetVirtualHostNameToFolderMapping(
                 "app.studio10.local",
                 uiRoot,

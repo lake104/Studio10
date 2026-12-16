@@ -3,20 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Studio10 — 복잡한 블렌더 설정 없이, 클릭 한 번으로 시작하는 3D 스튜디오</title>
-  <meta name="description" content="블렌더 4.2 LTS와 .NET 8 런타임이 자동 포함된 100% 무료 오픈소스 3D 스튜디오 렌더링 앱. 드래그 앤 드롭만으로 스튜디오 이미지, 룩북, 애니메이션을 로컬 PC에서 완성하세요.">
-  <meta property="og:title" content="Studio10 — 원클릭 3D 스튜디오 렌더링 앱">
-  <meta property="og:description" content="블렌더 4.2 LTS 자동 포함 · .NET 8 내장 · 100% 무료 오픈소스 Windows 3D 스튜디오">
+  <title>Studio10 — 복잡한 블렌더 설정 없이, 클릭 한 번으로 끝내는 무료 3D 스튜디오</title>
+  <meta name="description" content="블렌더 4.2 LTS와 .NET 8 런타임이 자동 포함된 100% 무료 오픈소스 3D 스튜디오 렌더링 앱. 드래그 앤 드롭 10초 만에 상용 화보급 이미지, 다각도 룩북, 애니메이션 MP4를 내 PC에서 무제한 완성하세요.">
+  <meta property="og:title" content="Studio10 — 클릭 한 번으로 끝내는 무료 3D 제품 스튜디오">
+  <meta property="og:description" content="회원가입 없음 · 구독료 0원 · 워터마크 없음 · 블렌더 4.2 LTS 자동 포함 Windows 3D 렌더링 스튜디오">
   <meta property="og:type" content="website">
+  <meta property="og:image" content="https://lake104.github.io/Studio10/assets/studio10-thumbnail.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://lake104.github.io/Studio10/assets/studio10-thumbnail.jpg">
   <meta name="theme-color" content="#0a0c10">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="./styles.css?v=3">
-  <script defer src="./script.js?v=3"></script>
+  <link rel="stylesheet" href="./styles.css?v=4">
+  <script defer src="./script.js?v=4"></script>
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="bg-glow" aria-hidden="true"></div>
+
+  <!-- Top Announcement Ribbon -->
+  <div class="promo-ribbon">
+    <div class="container promo-ribbon-inner">
+      <span class="promo-pill">NEW RELEASE</span>
+      <span><strong>Studio10 정식 배포!</strong> 블렌더 4.2 LTS + 11종 스튜디오 + 다각도 룩북 &amp; 애니메이션 렌더러 <strong>평생 100% 무료</strong></span>
+      <a href="#download-center" class="promo-link">지금 받기 →</a>
+    </div>
+  </div>
 
   <!-- Top Navigation -->
   <header class="navbar">
@@ -27,11 +39,11 @@
         <span class="nav-ver" id="navVersion">v1.0.0</span>
       </a>
       <nav class="nav-links" aria-label="주요 메뉴">
-        <a href="#gallery">렌더 갤러리</a>
-        <a href="#smartscreen">보안 안내</a>
+        <a href="#gallery">실제 결과물</a>
+        <a href="#why-studio10">비교 · 특장점</a>
+        <a href="#preset-explorer">11종 스튜디오</a>
+        <a href="#smartscreen">설치 안내</a>
         <a href="#download-center">다운로드</a>
-        <a href="#features">주요 기능</a>
-        <a href="#guide">가이드</a>
         <a href="#faq">Q&amp;A</a>
       </nav>
       <div class="nav-actions">
@@ -50,9 +62,12 @@
     <section class="hero" id="download">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <div class="trust-badge">
-            <span class="badge-dot"></span>
-            <span>블렌더 4.2 LTS 자동 포함 · .NET 8 내장 · 100% 무료 오픈소스</span>
+          <div class="badge-row">
+            <div class="trust-badge">
+              <span class="badge-dot"></span>
+              <span>블렌더 4.2 LTS 자동 포함 · .NET 8 내장 · 100% 무료 오픈소스</span>
+            </div>
+            <span class="dl-count-pill hidden" id="downloadCountBadge">누적 다운로드 0회+</span>
           </div>
 
           <h1>
@@ -61,15 +76,18 @@
           </h1>
 
           <p class="hero-lead">
-            <code>.glb</code>, <code>.obj</code>, <code>.fbx</code>, <code>.blend</code> 파일을 창에 끌어다 놓기만 하세요.
-            11종의 프로덕션 스튜디오 프리셋과 Blender 4.2 Cycles 엔진이 고화질 제품 컷, 다각도 룩북,
-            애니메이션 영상까지 로컬 PC에서 무료로 완성합니다.
+            조명·카메라·노드 세팅하느라 몇 시간씩 허비하지 마세요.
+            <code>.glb</code>, <code>.obj</code>, <code>.fbx</code>, <code>.blend</code> 파일을 창에 끌어다 놓는 순간,
+            <strong>11종의 프로덕션 스튜디오</strong>와 <strong>Blender 4.2 Cycles 엔진</strong>이 약 20초 만에 상용 화보급 렌더링과 룩북·영상을 완성합니다.
           </p>
 
           <div class="cta-row">
-            <a class="btn btn-primary btn-lg" id="mainDownloadBtn" data-download-installer href="https://github.com/lake104/Studio10/releases/latest">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              <span>Windows용 무료 다운로드 <small id="versionTag">(v1.0.0)</small></span>
+            <a class="btn btn-primary btn-xl btn-shine" id="mainDownloadBtn" data-download-installer href="https://github.com/lake104/Studio10/releases/latest">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span class="btn-stack">
+                <span>Windows용 무료 다운로드 <small id="versionTag">(v1.0.0)</small></span>
+                <em class="btn-sub">설치 파일 하나로 블렌더까지 자동 설치 · 평생 0원</em>
+              </span>
             </a>
             <a class="btn btn-secondary btn-lg" data-github-repo href="https://github.com/lake104/Studio10" target="_blank" rel="noopener noreferrer">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.42.36.79 1.06.79 2.14v3.17c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
@@ -77,28 +95,60 @@
             </a>
           </div>
 
+          <!-- Zero-Friction Trust Guarantees -->
+          <div class="guarantee-strip" aria-label="무료 이용 보장">
+            <span><i class="check-ic">✓</i> 회원가입 · 로그인 없음</span>
+            <span><i class="check-ic">✓</i> 월 구독료 0원</span>
+            <span><i class="check-ic">✓</i> 워터마크 없음 (상업 이용 가능)</span>
+            <span><i class="check-ic">✓</i> 외장 GPU 없는 노트북 OK</span>
+          </div>
+
           <div class="download-meta">
             <span id="installerMeta">Studio10-Setup-1.0.0.exe · Windows 10/11 (x64) · 495.7 MB</span>
             <span class="dot">·</span>
-            <a class="meta-link" href="#download-center">포터블 버전 / 해시 검증</a>
+            <a class="meta-link" href="#download-center">무설치 포터블 버전 / 해시 검증</a>
           </div>
 
           <div class="hero-metrics">
-            <div class="metric"><strong>11종</strong><span>내장 스튜디오 프리셋</span></div>
-            <div class="metric"><strong>~20초</strong><span>CPU Full HD Cycles</span></div>
-            <div class="metric"><strong>11+</strong><span>지원 3D 파일 포맷</span></div>
-            <div class="metric"><strong>0원</strong><span>로컬 무제한·워터마크 없음</span></div>
+            <div class="metric"><strong>11종</strong><span>원클릭 스튜디오 프리셋</span></div>
+            <div class="metric"><strong>~20초</strong><span>Full HD Cycles 완성</span></div>
+            <div class="metric"><strong>13종</strong><span>3D · HDRI 포맷 호환</span></div>
+            <div class="metric"><strong>100%</strong><span>로컬 오프라인 보안</span></div>
           </div>
         </div>
 
         <!-- Real Studio10 App Screenshot Showcase -->
         <div class="hero-visual" aria-label="Studio10 실제 실행 화면">
+          <div class="visual-float-tag float-top">⚡ 드래그 &amp; SPACE 한 번에 Cycles 완성</div>
           <div class="screenshot-frame" id="screenshotFrame" role="button" tabindex="0" title="클릭하여 원본 크기로 보기">
             <img src="./assets/studio10-app-preview.png" alt="Studio10 실제 작업 화면 — 11종 스튜디오 프리셋, 3D 이동/회전 기즈모, 배치/룩북, Cycles 렌더링" loading="eager">
             <div class="screenshot-caption">
-              <span class="screenshot-badge">● 실제 실행 화면</span>
-              <span>클릭해서 크게 보기 ⤢</span>
+              <span class="screenshot-badge">● 실제 Windows 앱 실행 화면</span>
+              <span>클릭해서 원본 확대 ⤢</span>
             </div>
+          </div>
+          <div class="visual-highlights">
+            <span class="vh-chip">✨ 크리스탈 유리 · 거울 평지 내장</span>
+            <span class="vh-chip">🎨 Tripo / OBJ 텍스처 자동 복원</span>
+            <span class="vh-chip">↶ Ctrl+Z 50단계 실행취소</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Format Compatibility Strip -->
+      <div class="container">
+        <div class="compat-strip" aria-label="지원 3D 파일 및 워크플로우 호환성">
+          <span class="compat-title">드래그 한 번으로 바로 열리는 포맷</span>
+          <div class="compat-tags">
+            <span>.GLB / .GLTF</span>
+            <span>.OBJ + .MTL</span>
+            <span>.FBX</span>
+            <span>.BLEND <small>애니메이션</small></span>
+            <span>.PLY <small>Vertex Color</small></span>
+            <span>.STL</span>
+            <span>.USD / .USDZ</span>
+            <span>.HDR / .EXR <small>환경광</small></span>
+            <span>Tripo · Meshy · Rodin AI 호환</span>
           </div>
         </div>
       </div>
@@ -107,13 +157,13 @@
       <div class="container">
         <section class="smartscreen-box" id="smartscreen" aria-labelledby="smartscreenTitle">
           <div class="smartscreen-header">
-            <div class="smartscreen-badge">🛡️ 설치 전 필독 안내 · 바이러스 오탐 해명</div>
-            <h2 id="smartscreenTitle">파란색 "Windows의 PC 보호" 창이 뜨더라도 바이러스가 아닙니다!</h2>
+            <div class="smartscreen-badge">🛡️ 설치 전 5초 필독 안내 · 바이러스 오탐 해명</div>
+            <h2 id="smartscreenTitle">파란색 "Windows의 PC 보호" 창이 뜨더라도 안심하고 실행하세요!</h2>
             <p>
-              Studio10은 <strong>100% 무료 오픈소스 프로젝트</strong>로 유료 상용 코드 서명 인증서(연 수십만 원)를 적용하지 않아,
-              Windows SmartScreen이 처음 배포된 설치 파일에 자동으로 파란색 확인 창을 띄웁니다.
+              Studio10은 수익 없이 무료로 배포되는 <strong>100% 오픈소스 프로젝트</strong>라 연 수십만 원짜리 기업용 코드 서명 인증서를 넣지 않았습니다.
+              그래서 Windows SmartScreen이 처음 보는 파일로 인식해 파란 확인 창을 띄울 뿐이며,
               모든 소스코드는 <a class="inline-link" data-github-repo href="https://github.com/lake104/Studio10" target="_blank" rel="noopener noreferrer">lake104/Studio10</a>에
-              100% 공개되어 있으며, 아래 <strong>2단계 클릭</strong>만으로 안전하게 설치하실 수 있습니다.
+              투명하게 공개되어 있습니다. 아래 <strong>2번의 클릭</strong>만으로 바로 설치됩니다.
             </p>
           </div>
 
@@ -166,31 +216,69 @@
       </div>
     </section>
 
-    <!-- Render Results Gallery -->
+    <!-- Render Results Gallery + Interactive Before/After Slider -->
     <section class="section" id="gallery">
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow">REAL CYCLES OUTPUTS · 무보정 실제 결과물</p>
-          <h2>Studio10으로 바로 뽑아낸 실제 렌더링 결과</h2>
-          <p>복잡한 노드나 조명 세팅 없이 3D 모델만 불러와 프리셋 원클릭으로 렌더링한 무보정 Cycles 결과물입니다. 이미지를 클릭하면 원본 크기로 볼 수 있습니다.</p>
+          <p class="eyebrow">REAL CYCLES OUTPUTS · 포토샵 무보정 실제 결과물</p>
+          <h2>밋밋한 3D 파일이 단 20초 만에 화보가 됩니다</h2>
+          <p>조명 노드 하나 건드리지 않고 3D 모델만 끌어다 놓아 Studio10에서 바로 뽑아낸 100% 실제 Cycles 렌더링 결과물입니다.</p>
+        </div>
+
+        <!-- Interactive Before / After Comparison Banner -->
+        <div class="ba-showcase">
+          <div class="ba-copy">
+            <span class="ba-kicker">INTERACTIVE COMPARE · 슬라이더를 좌우로 움직여 보세요</span>
+            <h3>일반 3D 뷰어의 평면적인 화면 vs<br><span class="gradient-text">Studio10 물리 기반 Cycles 렌더링</span></h3>
+            <p>
+              같은 3D 모델이라도 스튜디오 조명과 바닥 반사, AgX 컬러 매니지먼트가 더해지면 완전히 다른 결과물이 됩니다.
+              앱 내에서도 <strong>[비교] 탭 슬라이더</strong>로 실시간 프리뷰와 최종 렌더를 바로 겹쳐 비교할 수 있습니다.
+            </p>
+            <ul class="ba-points">
+              <li><strong>실제 광선 추적(Ray Tracing):</strong> 금속·유리 반사와 부드러운 소프트박스 접지 그림자</li>
+              <li><strong>OpenImageDenoise 내장:</strong> 적은 샘플로도 노이즈 없이 매끈한 Full HD 화질</li>
+              <li><strong>AgX 영화급 톤매핑:</strong> 하이라이트가 하얗게 타지 않는 자연스러운 색감</li>
+            </ul>
+            <a class="btn btn-primary" data-download-installer href="https://github.com/lake104/Studio10/releases/latest">
+              내 3D 모델로 직접 해보기 (무료)
+            </a>
+          </div>
+
+          <div class="ba-stage" id="baStage" aria-label="기본 뷰포트와 Studio10 Cycles 렌더링 비교 슬라이더">
+            <!-- Base: Raw flat viewport look -->
+            <img class="ba-img ba-before" id="baBeforeImg" src="./assets/render-goldbar.png" alt="기본 뷰어 프리뷰 시뮬레이션">
+            <!-- Clipped overlay: Real Cycles Render -->
+            <img class="ba-img ba-after" id="baAfterImg" src="./assets/render-goldbar.png" alt="Studio10 실제 Cycles 렌더링 결과">
+            <div class="ba-divider" id="baDivider"><span class="ba-knob">⇆</span></div>
+            <span class="ba-tag ba-tag-left">일반 기본 뷰어 (무조명)</span>
+            <span class="ba-tag ba-tag-right">STUDIO10 CYCLES (20초)</span>
+            <input type="range" class="ba-range" id="baSlider" min="5" max="95" value="52" aria-label="렌더링 전후 비교 슬라이더">
+            <div class="ba-scene-switcher" role="tablist" aria-label="비교 샘플 선택">
+              <button type="button" class="ba-scene-btn active" data-ba-src="./assets/render-goldbar.png" data-ba-label="골드바 메탈">골드바</button>
+              <button type="button" class="ba-scene-btn" data-ba-src="./assets/render-showcase-2.jpg" data-ba-label="레트로 세단">레트로 세단</button>
+              <button type="button" class="ba-scene-btn" data-ba-src="./assets/render-showcase-3.jpg" data-ba-label="레이피어 단검">레이피어 단검</button>
+            </div>
+          </div>
         </div>
 
         <div class="gallery-grid">
           <figure class="gallery-card" data-lightbox-src="./assets/render-goldbar.png" data-lightbox-alt="Studio10 골드바 메탈릭 반사 Cycles 렌더" role="button" tabindex="0">
             <div class="gallery-thumb">
               <img src="./assets/render-goldbar.png" alt="Studio10 골드바 메탈릭 반사 Cycles 렌더" loading="lazy">
+              <span class="gallery-time-pill">⏱ 약 18초 · Full HD</span>
               <span class="gallery-zoom">원본 확대 ⤢</span>
             </div>
             <figcaption class="gallery-meta">
               <span class="gallery-preset">DARK TECH / LUXURY METAL</span>
               <h3>골드바 메탈릭 &amp; 바닥 반사</h3>
-              <p>금속 모서리의 날카로운 림 하이라이트와 어두운 스튜디오 바닥에 비치는 황금빛 반영을 Cycles로 정밀 표현했습니다.</p>
+              <p>금속 모서리의 날카로운 림 하이라이트와 어두운 스튜디오 바닥에 비치는 황금빛 반영을 원클릭으로 표현했습니다.</p>
             </figcaption>
           </figure>
 
           <figure class="gallery-card" data-lightbox-src="./assets/render-showcase-2.jpg" data-lightbox-alt="Studio10 레트로 세단 Soft Pastel Minimal Cycles 렌더" role="button" tabindex="0">
             <div class="gallery-thumb">
               <img src="./assets/render-showcase-2.jpg" alt="Studio10 레트로 세단 Soft Pastel Minimal Cycles 렌더" loading="lazy">
+              <span class="gallery-time-pill">⏱ 약 19초 · Full HD</span>
               <span class="gallery-zoom">원본 확대 ⤢</span>
             </div>
             <figcaption class="gallery-meta">
@@ -203,6 +291,7 @@
           <figure class="gallery-card" data-lightbox-src="./assets/render-showcase-3.jpg" data-lightbox-alt="Studio10 레이피어 단검 Warm Daylight 코너 스튜디오 Cycles 렌더" role="button" tabindex="0">
             <div class="gallery-thumb">
               <img src="./assets/render-showcase-3.jpg" alt="Studio10 레이피어 단검 Warm Daylight 코너 스튜디오 Cycles 렌더" loading="lazy">
+              <span class="gallery-time-pill">⏱ 약 17초 · Full HD</span>
               <span class="gallery-zoom">원본 확대 ⤢</span>
             </div>
             <figcaption class="gallery-meta">
@@ -215,30 +304,159 @@
       </div>
     </section>
 
+    <!-- Why Studio10: Pain-Point Comparison & Target Personas -->
+    <section class="section section-alt" id="why-studio10">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">WHY STUDIO10 · 왜 다들 Studio10을 쓰나요?</p>
+          <h2>2시간 걸리던 스튜디오 세팅과 유료 구독을 한 번에 끝내세요</h2>
+          <p>복잡한 3D 프로그램 학습이나 매달 나가는 클라우드 렌더링 구독료 없이, 내 PC에서 가장 빠르고 안전하게 결과물을 뽑습니다.</p>
+        </div>
+
+        <div class="compare-table-wrap">
+          <div class="compare-col">
+            <div class="compare-head">직접 Blender 세팅</div>
+            <ul class="compare-rows">
+              <li><span>초기 준비</span><strong>블렌더 설치 + 애드온·렌더 설정 직접 구성</strong></li>
+              <li><span>첫 렌더까지 시간</span><strong>조명·호리존·노드 세팅에 1~2시간 소요</strong></li>
+              <li><span>비-GLB / AI 모델</span><strong>OBJ 텍스처·정점 컬러 누락 시 수동 노드 연결</strong></li>
+              <li><span>다각도 룩북 제작</span><strong>카메라·배경 바꿔가며 수동 반복 렌더링</strong></li>
+              <li><span>비용</span><strong>무료지만 높은 진입장벽</strong></li>
+            </ul>
+          </div>
+
+          <div class="compare-col">
+            <div class="compare-head">유료 웹 / 상용 렌더러</div>
+            <ul class="compare-rows">
+              <li><span>초기 준비</span><strong>회원가입 · 카드 등록 · 요금제 결제</strong></li>
+              <li><span>첫 렌더까지 시간</span><strong>대용량 3D 파일 서버 업로드 대기</strong></li>
+              <li><span>데이터 보안</span><strong>미공개 시안·회사 에셋을 외부 클라우드에 전송</strong></li>
+              <li><span>출력 제한</span><strong>무료 플랜 해상도 제한 · 워터마크 · 크레딧 차감</strong></li>
+              <li><span>비용</span><strong>월 30,000 ~ 90,000원 구독</strong></li>
+            </ul>
+          </div>
+
+          <div class="compare-col compare-col-featured">
+            <div class="compare-ribbon">압도적 추천</div>
+            <div class="compare-head">Studio10 <span>v1.0</span></div>
+            <ul class="compare-rows">
+              <li><span>초기 준비</span><strong>설치 파일 1개 실행 (블렌더 4.2 + .NET 8 자동 포함)</strong></li>
+              <li><span>첫 렌더까지 시간</span><strong>파일 드롭 후 프리셋 클릭 → 단 20초 완성</strong></li>
+              <li><span>비-GLB / AI 모델</span><strong>Tripo·Meshy 정점 컬러 &amp; MTL 텍스처 자동 복구</strong></li>
+              <li><span>다각도 룩북 &amp; 보안</span><strong>원클릭 룩북 자동 합본 · 100% 내 PC 오프라인 보안</strong></li>
+              <li><span>비용</span><strong class="highlight-free">평생 0원 · 무제한 · 워터마크 없음</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Persona Use-Case Cards -->
+        <div class="persona-grid">
+          <article class="persona-card">
+            <span class="persona-tag">AI 3D 크리에이터</span>
+            <h3>Tripo · Meshy · Rodin 결과물을 화보로</h3>
+            <p>AI로 생성한 <code>.obj</code> / <code>.glb</code> 모델을 드롭만 하세요. 깨지기 쉬운 정점 컬러까지 자동 보존해 진짜 스튜디오 사진처럼 렌더링합니다.</p>
+          </article>
+          <article class="persona-card">
+            <span class="persona-tag">이커머스 · 제품 디자이너</span>
+            <h3>상세페이지용 제품 컷 &amp; 투명 누끼 PNG</h3>
+            <p>화이트 호리존, 크리스탈 유리, 끝없는 거울 바닥, 그림자만 남기는 투명 배경 PNG까지 외주 촬영 없이 무제한 제작하세요.</p>
+          </article>
+          <article class="persona-card">
+            <span class="persona-tag">3D 모델러 · 인디 게임 개발자</span>
+            <h3>포트폴리오 룩북 &amp; .blend 애니메이션 영상</h3>
+            <p>작업한 <code>.blend</code> 파일을 그대로 던지면 키프레임을 자동 인식해 H.264 MP4 영상과 다각도 컨택트 시트 룩북을 바로 뽑아줍니다.</p>
+          </article>
+          <article class="persona-card">
+            <span class="persona-tag">마케터 · 기획자 · 대학생</span>
+            <h3>외장 GPU 없는 사무용 노트북에서도 OK</h3>
+            <p>고가 그래픽카드가 없어도 CPU 멀티코어 + 인텔 OIDN 디노이징 최적화로 일반 노트북에서 Full HD 고화질 컷을 거뜬히 완성합니다.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 11 Built-in Studio Presets Explorer -->
+    <section class="section" id="preset-explorer">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">11 BUILT-IN STUDIOS · 클릭해서 분위기 미리보기</p>
+          <h2>프로 사진작가의 11가지 조명 스튜디오가 기본 내장</h2>
+          <p>제품 성격에 맞춰 클릭만 하세요. 물론 고급 설정에서 벽 색상, 바닥 거칠기, 6개 조명, <code>.hdr/.exr</code> 환경광까지 내 마음대로 커스텀할 수 있습니다.</p>
+        </div>
+
+        <div class="explorer-box">
+          <div class="explorer-tabs" id="explorerTabs" role="tablist" aria-label="스튜디오 프리셋 미리보기 선택">
+            <button type="button" class="exp-tab active" data-exp="commerce">Pure Commerce</button>
+            <button type="button" class="exp-tab" data-exp="pastel">Soft Pastel Minimal</button>
+            <button type="button" class="exp-tab" data-exp="glass">Crystal Glass Plain ✨</button>
+            <button type="button" class="exp-tab" data-exp="mirror">Endless Mirror Plain 🪞</button>
+            <button type="button" class="exp-tab" data-exp="brick">Brick Loft Studio 🧱</button>
+            <button type="button" class="exp-tab" data-exp="darktech">Dark Tech Rim</button>
+            <button type="button" class="exp-tab" data-exp="luxury">Luxury Metal &amp; Glass</button>
+            <button type="button" class="exp-tab" data-exp="sunlight">Sunlight &amp; Gobo</button>
+            <button type="button" class="exp-tab" data-exp="pedestal">Gallery Pedestal</button>
+            <button type="button" class="exp-tab" data-exp="neon">Cyber Neon Studio</button>
+            <button type="button" class="exp-tab" data-exp="cutout">Transparent 누끼 PNG</button>
+          </div>
+
+          <div class="explorer-body">
+            <div class="app-stage" id="explorerStage" data-preset="commerce">
+              <div class="stage-bg"></div>
+              <div class="stage-floor"></div>
+              <div class="stage-hud-top"><span class="hud-dot"></span><span id="expBadge">CYCLES 4.2 · 3-POINT SOFTBOX</span></div>
+              <div class="stage-object">
+                <div class="object-body"></div>
+                <div class="object-reflection"></div>
+                <div class="object-shadow"></div>
+              </div>
+              <div class="stage-hud">
+                <span id="expTitleHud">Pure Commerce (Default)</span>
+                <span id="expCameraHud">65 mm · AgX Base</span>
+              </div>
+            </div>
+
+            <div class="explorer-info">
+              <span class="exp-category" id="expCategory">E-COMMERCE STANDARD</span>
+              <h3 id="expTitle">Pure Commerce (화이트 인피니티 호리존)</h3>
+              <p id="expDesc">가장 깔끔한 화이트 인피니티 사이클로라마와 3점 소프트박스 조명 세팅입니다. 쇼핑몰 메인 썸네일과 제품 카탈로그에 즉시 사용할 수 있는 정석 스튜디오입니다.</p>
+              <dl class="exp-specs">
+                <div><dt>배경 / 바닥</dt><dd id="expFloor">인피니티 호리존 · 매트 페이퍼</dd></div>
+                <div><dt>조명 레시피</dt><dd id="expLights">Key 650W + Fill 280W + Top Rim 420W (5600K)</dd></div>
+                <div><dt>추천 피사체</dt><dd id="expBestFor">가전, 화장품, 생활용품, 쇼핑몰 상세페이지 전반</dd></div>
+              </dl>
+              <a class="btn btn-primary" data-download-installer href="https://github.com/lake104/Studio10/releases/latest">
+                이 스튜디오 포함 무료 다운로드
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Download Center (Installer vs Portable vs Source) -->
     <section class="section section-alt" id="download-center">
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow">DOWNLOAD CENTER · v1.0.0</p>
+          <p class="eyebrow">DOWNLOAD CENTER · 100% FREE &amp; OPEN SOURCE</p>
           <h2>원하는 방식으로 Studio10을 받으세요</h2>
-          <p>일반 사용자에게는 .NET 8과 Blender 4.2 LTS가 한 번에 설치되는 <strong>Windows 설치 마법사</strong>를 권장합니다.</p>
+          <p>처음 사용하시는 분께는 .NET 8과 Blender 4.2 LTS가 클릭 한 번에 함께 설치되는 <strong>Windows 설치 마법사</strong>를 추천합니다.</p>
         </div>
 
         <div class="download-cards">
           <article class="dl-card dl-card-featured">
-            <div class="dl-tag">권장 · ALL-IN-ONE INSTALLER</div>
+            <div class="dl-tag">가장 많이 선택 · ALL-IN-ONE INSTALLER</div>
             <h3>Windows 설치 마법사</h3>
             <p class="dl-filename" id="cardInstallerName">Studio10-Setup-1.0.0.exe</p>
             <ul class="dl-list">
               <li>Studio10 앱 + <strong>.NET 8 런타임</strong> 자동 포함</li>
               <li><strong>Blender 4.2 LTS</strong> 엔진 자동 설치 (첫 실행 대기 없음)</li>
-              <li>바탕화면·시작 메뉴 바로가기 &amp; Windows 프로그램 제거 지원</li>
+              <li>바탕화면·시작 메뉴 바로가기 &amp; Windows 프로그램 제거 완벽 지원</li>
               <li>관리자 권한 불필요 (<code>%LocalAppData%\Programs\Studio10</code>)</li>
             </ul>
             <div class="dl-foot">
               <span class="dl-size" id="cardInstallerSize">495.7 MB · Windows 10/11 x64</span>
-              <a class="btn btn-primary" data-download-installer href="https://github.com/lake104/Studio10/releases/latest">
-                설치 파일 다운로드
+              <a class="btn btn-primary btn-shine" data-download-installer href="https://github.com/lake104/Studio10/releases/latest">
+                설치 파일 무료 다운로드
               </a>
             </div>
           </article>
@@ -248,10 +466,10 @@
             <h3>포터블 단일 EXE</h3>
             <p class="dl-filename">Studio10.exe</p>
             <ul class="dl-list">
-              <li>설치 과정 없이 EXE 파일 하나로 바로 실행</li>
-              <li>USB 이동식 디스크나 테스트 PC에서 간편 사용</li>
+              <li>설치 과정 없이 EXE 파일 하나로 즉시 실행</li>
+              <li>USB 이동식 디스크나 공용/테스트 PC에서 간편 사용</li>
               <li>최초 1회 실행 시 내장 Blender 런타임 자동 압축 해제</li>
-              <li>모든 11종 프리셋·애니메이션·룩북 기능 동일 지원</li>
+              <li>11종 프리셋 · 단축키 · 애니메이션 · 룩북 기능 100% 동일</li>
             </ul>
             <div class="dl-foot">
               <span class="dl-size" id="cardPortableSize">457.0 MB · Windows 10/11 x64</span>
@@ -269,12 +487,12 @@
               <li>Web UI (Three.js), WPF 호스트 (.NET 8), Python 워커 전체 공개</li>
               <li>GitHub Actions 자동 빌드 로그 및 SHA-256 체크섬 제공</li>
               <li>커스텀 프리셋 JSON 확장 및 직접 빌드 가능</li>
-              <li>이슈 트래커를 통한 버그 제보 및 기능 제안 환영</li>
+              <li>유용하셨다면 GitHub <strong>★ Star</strong> 한 번씩 부탁드립니다!</li>
             </ul>
             <div class="dl-foot">
-              <span class="dl-size">MIT / Open Source · Public Repo</span>
+              <span class="dl-size">Open Source · Public Repository</span>
               <a class="btn btn-ghost" data-github-repo href="https://github.com/lake104/Studio10" target="_blank" rel="noopener noreferrer">
-                저장소 열기 ↗
+                저장소 열기 &amp; ★ Star ↗
               </a>
             </div>
           </article>
@@ -282,7 +500,7 @@
 
         <div class="checksum-bar">
           <span class="checksum-label">Studio10-Setup-1.0.0.exe SHA-256</span>
-          <code id="shaValue">206e2b378361fae6c768eb030a25ce9a92a1726bb39b07c30de33164472f7bf7</code>
+          <code id="shaValue">0c47f5116beeb59216df8480e8a2599597b38b1667ab193e93e42dbb70fb776d</code>
           <button type="button" class="btn btn-ghost btn-xs" id="copyShaBtn2">복사</button>
         </div>
       </div>
@@ -293,45 +511,45 @@
       <div class="container">
         <div class="section-head">
           <p class="eyebrow">PRODUCTION CAPABILITIES</p>
-          <h2>전문 3D 툴의 복잡함은 숨기고, 결과물의 퀄리티는 그대로</h2>
-          <p>Blender 4.2 LTS Cycles의 물리 기반 렌더링 품질을 웹 앱처럼 직관적인 인터페이스로 바로 사용하세요.</p>
+          <h2>전문 3D 툴의 복잡함은 숨기고, 프로덕션 기능은 모두 담았습니다</h2>
+          <p>단순 뷰어가 아닙니다. 실무에 필요한 다중 모델 편집, 실행 취소, 배치 룩북, 애니메이션 렌더링까지 지원합니다.</p>
         </div>
 
         <div class="feature-grid">
           <article class="feature-card">
             <div class="feature-icon">🎬</div>
-            <h3>11종 스튜디오 프리셋 &amp; 즉시 드래프트</h3>
-            <p>Pure Commerce, 끝없는 거울 평지, 크리스탈 유리 평지, 벽돌 스튜디오 등 11종 프리셋을 원클릭 적용하고, <code>⚡ 드래프트</code>로 3~5초 만에 Cycles 결과를 사전 확인합니다.</p>
+            <h3>11종 스튜디오 &amp; 3초 Cycles 드래프트</h3>
+            <p>끝없는 거울 평지, 크리스탈 유리 평지, 벽돌 스튜디오 등 11종 프리셋을 원클릭 적용하고, <code>Shift+Space</code>(<code>⚡ 드래프트</code>)로 3~5초 만에 조명을 사전 검증합니다.</p>
           </article>
 
           <article class="feature-card">
             <div class="feature-icon">📦</div>
-            <h3>모든 3D 포맷 &amp; 텍스처·정점 컬러 보존</h3>
-            <p><code>.glb</code>, <code>.obj</code>, <code>.fbx</code>, <code>.blend</code>, <code>.stl</code>, <code>.ply</code>, <code>.usd</code>를 지원하며, Tripo AI·스캐너의 정점 컬러(Vertex Color)와 외부 텍스처를 자동 복구해 렌더링합니다.</p>
+            <h3>모든 3D 포맷 &amp; 텍스처·정점 컬러 복구</h3>
+            <p><code>.glb</code>, <code>.obj</code>, <code>.fbx</code>, <code>.blend</code>, <code>.stl</code>, <code>.ply</code>, <code>.usd</code>를 지원하며, Tripo AI·스캐너의 정점 컬러(Vertex Color)와 외부 MTL 텍스처를 자동 연결해 렌더링합니다.</p>
           </article>
 
           <article class="feature-card">
             <div class="feature-icon">✥</div>
-            <h3>다중 모델 배치 &amp; 표준 3D 기즈모</h3>
-            <p>여러 제품과 소품을 한 장면에 불러와 모델 <strong>좌클릭(이동)</strong> · <strong>우클릭(회전)</strong> 기즈모로 일반 3D 편집 프로그램처럼 직관적으로 배치할 수 있습니다.</p>
+            <h3>표준 3D 기즈모 &amp; Ctrl+Z 50단계 실행취소</h3>
+            <p>모델 <strong>좌클릭(이동)</strong> · <strong>우클릭(회전)</strong> 기즈모는 물론 <code>Del</code> 삭제, <code>Ctrl+Z</code> 실행취소, <code>Ctrl+D</code> 복제, <code>F</code> 포커스 등 익숙한 단축키를 완벽 지원합니다.</p>
           </article>
 
           <article class="feature-card">
             <div class="feature-icon">🎞️</div>
             <h3>.blend 애니메이션 &amp; MP4 / PNG 시퀀스</h3>
-            <p><code>.blend</code> 파일을 드롭하면 기존 스튜디오 환경을 유지한 채 키프레임을 자동 스캔해 미니 타임라인을 열어주며, MP4(H.264) 또는 투명 PNG 시퀀스로 바로 출력합니다.</p>
+            <p><code>.blend</code> 파일을 드롭하면 스튜디오 조명은 그대로 유지한 채 키프레임 구간을 자동 분석해 미니 타임라인을 띄우고, 고화질 MP4 또는 투명 PNG 시퀀스로 출력합니다.</p>
           </article>
 
           <article class="feature-card">
             <div class="feature-icon">⊞</div>
-            <h3>다각도 배치 렌더링 &amp; 룩북 자동 생성</h3>
-            <p>정면·3/4·탑 뷰와 여러 프리셋을 조합해 일괄 렌더링하면 고해상도 컨택트 시트 룩북 PNG와 개별 컷 폴더를 자동으로 만들어 줍니다.</p>
+            <h3>다각도 배치 렌더링 &amp; 룩북 자동 합본</h3>
+            <p>정면·3/4·탑 뷰와 여러 프리셋을 체크해 한 번에 돌려 두면 고해상도 컨택트 시트 룩북 PNG와 개별 컷 폴더를 자동으로 정리해 줍니다.</p>
           </article>
 
           <article class="feature-card">
             <div class="feature-icon">🌐</div>
             <h3>.hdr/.exr 환경광 · S10:// · .s10 씬 패키지</h3>
-            <p><code>.hdr</code>·<code>.exr</code> 환경광 단독 조명/배경 렌더링을 지원하며, <code>S10://</code> 링크 복사·붙여넣기와 <code>.s10</code> 통합 씬 패키지로 팀원과 쉽게 공유합니다.</p>
+            <p><code>.hdr</code>·<code>.exr</code> 환경광 단독 조명/배경 렌더링을 지원하며, 텍스트 한 줄 <code>S10://</code> 프리셋 링크 공유와 <code>.s10</code> 통합 씬 파일 저장을 지원합니다.</p>
           </article>
         </div>
       </div>
@@ -345,23 +563,23 @@
           <h3>시스템 요구 사양 &amp; 보안 설계</h3>
           <dl class="spec-table">
             <div><dt>운영체제</dt><dd>Windows 10 / Windows 11 (64-bit)</dd></div>
-            <div><dt>필수 런타임</dt><dd>.NET 8 &amp; Blender 4.2 LTS <strong>자동 포함</strong> (WebView2 기본 내장)</dd></div>
-            <div><dt>CPU / RAM</dt><dd>4코어 이상 CPU 권장 · RAM 8 GB 이상 (16 GB 권장)</dd></div>
-            <div><dt>저장 공간</dt><dd>설치 후 약 1.1 GB 여유 공간</dd></div>
-            <div><dt>네트워크 / 보안</dt><dd>100% 로컬 오프라인 실행 (외부 모델 업로드·텔레메트리 없음)</dd></div>
+            <div><dt>필수 런타임</dt><dd>.NET 8 &amp; Blender 4.2 LTS <strong>설치 파일에 자동 포함</strong></dd></div>
+            <div><dt>CPU / GPU</dt><dd>4코어 이상 CPU 권장 (외장 그래픽카드 없어도 작동)</dd></div>
+            <div><dt>메모리 / 용량</dt><dd>RAM 8 GB 이상 (16 GB 권장) · 여유 공간 약 1.1 GB</dd></div>
+            <div><dt>네트워크 / 보안</dt><dd>100% 로컬 오프라인 실행 (외부 파일 전송·추적 코드 0%)</dd></div>
           </dl>
         </div>
 
         <div class="spec-panel">
-          <p class="eyebrow">RELEASE NOTES · v1.0.0</p>
-          <h3>v1.0.0 주요 업데이트</h3>
+          <p class="eyebrow">RELEASE HIGHLIGHTS · LATEST</p>
+          <h3>최신 버전 주요 업데이트</h3>
           <ul class="changelog-list">
-            <li><span class="cl-badge">NEW</span> Windows 통합 설치 마법사 (<code>Studio10-Setup-1.0.0.exe</code>) 출시</li>
-            <li><span class="cl-badge">NEW</span> 끝없는 거울 평지 · 크리스탈 유리 평지 · 벽돌 스튜디오 프리셋 추가</li>
+            <li><span class="cl-badge">NEW</span> 프리뷰 편집 단축키(<code>Del</code>, <code>Ctrl+Z</code> 50단계, <code>Ctrl+D</code> 복제) &amp; 앱 단축키 모달(<code>F1</code>/<code>?</code>)</li>
+            <li><span class="cl-badge">NEW</span> Windows 통합 설치 마법사 (<code>Studio10-Setup.exe</code>) — 블렌더 &amp; .NET 원클릭 설치</li>
+            <li><span class="cl-badge">NEW</span> 끝없는 거울 평지 · 크리스탈 유리 평지 · 벽돌 로프트 스튜디오 프리셋</li>
             <li><span class="cl-badge">NEW</span> <code>.hdr</code> / <code>.exr</code> 환경광 단독 조명 및 360° 배경 렌더링 지원</li>
-            <li><span class="cl-badge">NEW</span> 다각도 × 다중 프리셋 배치 렌더링 및 자동 룩북 시트 생성</li>
-            <li><span class="cl-badge">NEW</span> <code>S10://</code> 프리셋 링크 공유 및 <code>.s10</code> 다중 모델 씬 패키징</li>
-            <li><span class="cl-badge">FIX</span> Tripo AI <code>.obj</code> / <code>.ply</code> 정점 컬러 및 <code>.mtl</code> 텍스처 Cycles 렌더링 완벽 지원</li>
+            <li><span class="cl-badge">NEW</span> 다각도 × 다중 프리셋 배치 렌더링 및 자동 룩북 컨택트 시트 생성</li>
+            <li><span class="cl-badge">FIX</span> Tripo AI <code>.obj</code> / <code>.ply</code> 정점 컬러 및 <code>.mtl</code> 텍스처 Cycles 렌더링 완벽 복구</li>
           </ul>
         </div>
       </div>
@@ -371,9 +589,9 @@
     <section class="section" id="guide">
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow">OFFICIAL KOREAN DOCS</p>
-          <h2>한국어 공식 가이드 &amp; 빠른 시작</h2>
-          <p>처음 사용하는 분도 1분 만에 첫 렌더를 뽑을 수 있도록 핵심 워크플로우와 공식 노션 가이드를 제공합니다.</p>
+          <p class="eyebrow">OFFICIAL KOREAN DOCS · 1분 시작 가이드</p>
+          <h2>설치부터 첫 렌더링까지 딱 1분이면 충분합니다</h2>
+          <p>3D 프로그램을 처음 켜보는 분도 아래 3단계만 따라 하면 오늘 바로 스튜디오 렌더링을 뽑을 수 있습니다.</p>
         </div>
 
         <div class="docs-layout">
@@ -381,38 +599,40 @@
             <div class="qstep">
               <span class="qstep-num">01</span>
               <div>
-                <h3>원클릭 설치</h3>
-                <p><code>Studio10-Setup-1.0.0.exe</code>를 실행하면 Studio10, .NET 8 런타임, Blender 4.2 LTS가 한 번에 설치됩니다.</p>
+                <h3>통합 설치 파일 실행 (약 30초)</h3>
+                <p>다운로드한 설치 파일을 실행하세요. 파란 보호 창이 뜨면 <strong>[추가 정보] → [실행]</strong>만 누르면 블렌더 4.2까지 한 번에 설치됩니다.</p>
               </div>
             </div>
             <div class="qstep">
               <span class="qstep-num">02</span>
               <div>
-                <h3>3D 모델 드래그 앤 드롭</h3>
-                <p>작업 중인 <code>.glb</code>, <code>.obj</code>, <code>.fbx</code>, <code>.blend</code> 파일을 창에 끌어다 놓고 왼쪽에서 스튜디오 프리셋을 고르세요.</p>
+                <h3>3D 모델 드래그 앤 드롭 &amp; 프리셋 클릭 (10초)</h3>
+                <p>갖고 계신 <code>.glb</code>, <code>.obj</code>, <code>.fbx</code>, <code>.blend</code> 파일을 창 한가운데로 끌어다 놓고 왼쪽 스튜디오 프리셋을 클릭하세요.</p>
               </div>
             </div>
             <div class="qstep">
               <span class="qstep-num">03</span>
               <div>
-                <h3>구도 잡고 RENDER (Space)</h3>
-                <p>배경 드래그로 카메라 각도를 맞추고 <code>Space</code> 키를 누르면 약 20초 내외로 Full HD Cycles 이미지가 완성됩니다.</p>
+                <h3>구도 잡고 Space 키로 RENDER! (20초)</h3>
+                <p>마우스 드래그로 각도를 맞춘 뒤 <code>Space</code> 키를 누르세요. 약 20초 뒤 완성된 이미지를 PNG/WebP로 저장하거나 <code>Ctrl+C</code>로 바로 붙여넣을 수 있습니다.</p>
               </div>
             </div>
           </div>
 
           <aside class="notion-card">
-            <div class="notion-pill">📘 한국어 공식 사용 설명서</div>
-            <h3>Notion 공식 가이드북</h3>
+            <div class="notion-pill">📘 한국어 공식 사용 설명서 &amp; 단축키</div>
+            <h3>공식 가이드북 &amp; 핵심 단축키</h3>
             <p>
-              스튜디오 조명 커스텀 팁, <code>.hdr/.exr</code> 환경광 세팅, <code>.blend</code> 애니메이션 렌더링,
-              다각도 룩북 배치 렌더, <code>S10://</code> 프리셋 공유 방법까지 스크린샷과 함께 자세히 정리했습니다.
+              조명 커스텀 팁, <code>.hdr/.exr</code> 환경광 세팅, <code>.blend</code> 애니메이션 렌더링,
+              다각도 룩북 배치 렌더, <code>S10://</code> 프리셋 공유 방법까지 한국어로 친절히 안내합니다.
             </p>
             <div class="shortcut-mini">
-              <div><kbd>좌클릭</kbd><span>모델 이동</span></div>
-              <div><kbd>우클릭</kbd><span>모델 회전</span></div>
+              <div><kbd>좌 / 우클릭</kbd><span>이동 / 회전</span></div>
+              <div><kbd>Del</kbd><span>모델 삭제</span></div>
+              <div><kbd>Ctrl + Z</kbd><span>실행 취소</span></div>
+              <div><kbd>Ctrl + D</kbd><span>모델 복제</span></div>
               <div><kbd>Space</kbd><span>최종 렌더</span></div>
-              <div><kbd>Ctrl+C</kbd><span>이미지 복사</span></div>
+              <div><kbd>F1 / ?</kbd><span>전체 단축키</span></div>
             </div>
             <div class="notion-actions">
               <a class="btn btn-primary" data-notion-docs href="https://github.com/lake104/Studio10#readme" target="_blank" rel="noopener noreferrer">
@@ -432,53 +652,52 @@
       <div class="container faq-wrap">
         <div class="section-head">
           <p class="eyebrow">Q&amp;A · FREQUENTLY ASKED QUESTIONS</p>
-          <h2>자주 묻는 질문</h2>
-          <p>설치·보안·지원 포맷·라이선스에 대해 가장 많이 물어보시는 내용을 정리했습니다.</p>
+          <h2>다운로드 전 자주 묻는 질문</h2>
+          <p>설치·보안·지원 포맷·상업적 이용에 대해 가장 많이 궁금해하시는 내용을 모았습니다.</p>
         </div>
 
         <div class="faq-list" id="faqList">
           <details class="faq-item" open>
+            <summary>Q. 정말 100% 무료인가요? 나중에 유료 결제나 워터마크가 붙지 않나요?</summary>
+            <div class="faq-answer">
+              네, <strong>완전 무료 오픈소스</strong>입니다. 회원가입, 크레딧 제한, 워터마크가 전혀 없으며 쇼핑몰 상세페이지·외주 납품·포트폴리오 등 상업적 용도로도 제한 없이 사용하실 수 있습니다.
+            </div>
+          </details>
+
+          <details class="faq-item">
             <summary>Q. 설치 파일을 실행할 때 파란색 "Windows의 PC 보호" 경고창이 뜨는데 안전한가요?</summary>
             <div class="faq-answer">
-              네, 안전합니다. 개인/오픈소스 개발자가 배포하는 새 실행 파일은 유료 코드 서명 인증서가 없을 경우 Windows SmartScreen이 기본적으로 경고창을 표시합니다.
-              <strong>[추가 정보] → [실행]</strong>을 눌러 설치하실 수 있으며, Studio10의 모든 소스코드와 자동 빌드 로그는 <a class="inline-link" data-github-repo href="https://github.com/lake104/Studio10" target="_blank" rel="noopener noreferrer">lake104/Studio10</a>에 100% 공개되어 있습니다.
+              네, 안전합니다. 개인/오픈소스 개발자가 무료로 배포하는 실행 파일은 고가의 상용 인증서 서명이 없을 경우 Windows SmartScreen이 기본적으로 확인 창을 띄웁니다.
+              <strong>[추가 정보] → [실행]</strong>을 눌러 설치하실 수 있으며, 전체 소스코드와 GitHub 자동 빌드 내역은 <a class="inline-link" data-github-repo href="https://github.com/lake104/Studio10" target="_blank" rel="noopener noreferrer">lake104/Studio10</a>에서 누구나 검증할 수 있습니다.
             </div>
           </details>
 
           <details class="faq-item">
-            <summary>Q. Blender나 .NET SDK를 따로 설치해야 하나요?</summary>
+            <summary>Q. Blender나 .NET SDK를 제가 따로 찾아서 설치해야 하나요?</summary>
             <div class="faq-answer">
-              아니요. <code>Studio10-Setup-1.0.0.exe</code> 설치 마법사 안에 <strong>.NET 8 Self-Contained 런타임</strong>과 <strong>Blender 4.2 LTS 엔진</strong>이 모두 내장되어 있어, 설치 파일 하나만 실행하면 바로 사용할 수 있습니다.
+              전혀 필요 없습니다! 통합 설치 파일(<code>Studio10-Setup.exe</code>) 안에 <strong>.NET 8 런타임</strong>과 <strong>Blender 4.2 LTS 엔진</strong>이 이미 들어 있어서, 설치 마법사만 완료하면 바탕화면 아이콘으로 즉시 실행됩니다.
             </div>
           </details>
 
           <details class="faq-item">
-            <summary>Q. 어떤 3D 파일 형식을 지원하나요? OBJ 모델의 텍스처나 정점 컬러도 유지되나요?</summary>
+            <summary>Q. AI로 만든 OBJ 파일이나 블렌더(.blend) 파일도 텍스처·애니메이션 깨짐 없이 열리나요?</summary>
             <div class="faq-answer">
-              <code>.glb</code>, <code>.gltf</code>, <code>.obj</code>, <code>.fbx</code>, <code>.blend</code>, <code>.stl</code>, <code>.ply</code>, <code>.dae</code>, <code>.abc</code>, <code>.usd/.usdz</code>, <code>.s10</code>을 지원합니다.
-              비-GLB 포맷은 백그라운드에서 주변 텍스처와 Tripo AI·스캐너 등의 정점 컬러(Vertex Color)까지 자동 보존하여 프리뷰와 Cycles 최종 렌더 모두 동일하게 표현합니다.
+              네. <code>.glb</code>, <code>.gltf</code>, <code>.obj</code>, <code>.fbx</code>, <code>.blend</code>, <code>.stl</code>, <code>.ply</code>, <code>.dae</code>, <code>.abc</code>, <code>.usd/.usdz</code>, <code>.s10</code>을 모두 지원합니다.
+              특히 Tripo AI 등에서 생성된 정점 컬러(Vertex Color) 모델과 <code>.mtl</code> 외부 텍스처를 자동 연결하며, <code>.blend</code> 파일의 키프레임 애니메이션도 스튜디오 조명 안에서 그대로 MP4로 렌더링해 줍니다.
             </div>
           </details>
 
           <details class="faq-item">
-            <summary>Q. 고사양 그래픽카드(GPU)가 없는 노트북에서도 작동하나요?</summary>
+            <summary>Q. 그래픽카드(RTX 등)가 없는 일반 노트북에서도 돌아가나요?</summary>
             <div class="faq-answer">
-              네. Studio10은 Embree BVH, Persistent Data, OpenImageDenoise(OIDN)로 최적화된 <strong>Cycles CPU 렌더링</strong>을 사용하므로,
-              외장 그래픽카드가 없는 일반 Windows 노트북이나 사무용 PC에서도 Full HD 렌더링을 20초 내외로 안정적으로 뽑을 수 있습니다.
+              네! Studio10은 Embree BVH 가속, Persistent Data 캐싱, 인텔 OpenImageDenoise(OIDN)로 튜닝된 <strong>Cycles CPU 엔진</strong>을 기본 탑재하여, 외장 GPU가 없는 사무용/대학생 노트북에서도 약 20초 내외로 깔끔한 Full HD 결과물을 뽑아냅니다.
             </div>
           </details>
 
           <details class="faq-item">
-            <summary>Q. 결과물을 상업적 프로젝트나 포트폴리오에 사용해도 되나요?</summary>
+            <summary>Q. 나중에 삭제하고 싶을 때는 깔끔하게 지워지나요?</summary>
             <div class="faq-answer">
-              네. Studio10으로 렌더링한 이미지와 영상에는 워터마크나 사용 제한이 없으며, 개인 포트폴리오·쇼핑몰 상세페이지·상업 프로젝트 모두 자유롭게 활용하실 수 있습니다. (단, 불러온 3D 모델 자체의 저작권은 원본 모델 라이선스를 따릅니다.)
-            </div>
-          </details>
-
-          <details class="faq-item">
-            <summary>Q. 프로그램을 삭제하고 싶을 때는 어떻게 하나요?</summary>
-            <div class="faq-answer">
-              일반 Windows 앱과 동일하게 <strong>Windows 설정 → 앱 → 설치된 앱</strong>(또는 제어판 → 프로그램 제거)에서 <strong>Studio10</strong>을 선택해 제거하면 앱과 내장된 Blender 런타임, 바로가기가 깔끔하게 삭제됩니다.
+              물론입니다. 일반 Windows 프로그램과 똑같이 <strong>Windows 설정 → 앱 → 설치된 앱</strong>에서 <strong>Studio10</strong>의 [제거] 버튼만 누르면 내장된 블렌더 엔진과 바로가기까지 잔여물 없이 깨끗하게 삭제됩니다.
             </div>
           </details>
         </div>
@@ -488,16 +707,21 @@
     <!-- Bottom CTA -->
     <section class="bottom-cta">
       <div class="container bottom-cta-card">
-        <div>
-          <h2>지금 바로 첫 번째 3D 스튜디오 컷을 만들어 보세요</h2>
-          <p>설치 1분 · Blender 4.2 LTS &amp; .NET 8 자동 포함 · 100% 무료 오픈소스</p>
+        <div class="bottom-cta-copy">
+          <span class="promo-pill">무료 다운로드 · 설치 1분</span>
+          <h2>지금 내 3D 모델을 넣어서 첫 스튜디오 컷을 뽑아보세요</h2>
+          <p>회원가입 없음 · Blender 4.2 LTS &amp; .NET 8 자동 포함 · 워터마크 없는 무제한 로컬 렌더링</p>
         </div>
         <div class="cta-row">
-          <a class="btn btn-primary btn-lg" data-download-installer href="https://github.com/lake104/Studio10/releases/latest">
-            Windows용 무료 다운로드 (v1.0.0)
+          <a class="btn btn-primary btn-xl btn-shine" data-download-installer href="https://github.com/lake104/Studio10/releases/latest">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="btn-stack">
+              <span>Windows용 무료 다운로드 <small class="ver-inline">(v1.0.0)</small></span>
+              <em class="btn-sub">Windows 10 / 11 (64-bit) · 올인원 설치 마법사</em>
+            </span>
           </a>
           <a class="btn btn-secondary btn-lg" data-github-repo href="https://github.com/lake104/Studio10" target="_blank" rel="noopener noreferrer">
-            GitHub 저장소
+            GitHub ★ Star 응원하기
           </a>
         </div>
       </div>
@@ -518,6 +742,25 @@
       </div>
     </div>
   </footer>
+
+  <!-- Floating Sticky Conversion Bar (appears after scrolling past Hero) -->
+  <aside class="sticky-dl-bar" id="stickyDlBar" aria-label="빠른 무료 다운로드 바">
+    <div class="container sticky-dl-inner">
+      <div class="sticky-dl-info">
+        <span class="brand-mark small">S</span>
+        <div>
+          <strong>Studio10 <span class="ver-inline">v1.0.0</span></strong>
+          <span class="sticky-dl-sub">블렌더 4.2 LTS 자동 포함 · 회원가입/구독료 없음 · Windows 10/11</span>
+        </div>
+      </div>
+      <div class="sticky-dl-actions">
+        <a class="sticky-guide-link" href="#smartscreen">파란 보호창 실행법</a>
+        <a class="btn btn-primary btn-sm btn-shine" data-download-installer href="https://github.com/lake104/Studio10/releases/latest">
+          무료 다운로드
+        </a>
+      </div>
+    </div>
+  </aside>
 
   <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="이미지 확대 보기">
     <button type="button" class="lightbox-close" id="lightboxClose" aria-label="닫기">✕</button>

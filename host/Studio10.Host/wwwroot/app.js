@@ -40452,6 +40452,12 @@ void main() {
   var batchState = null;
   var lookbookState = null;
   var lastSingleRenderSeconds = 18;
+  var MAX_UNDO_STEPS = 50;
+  var undoStack = [];
+  var redoStack = [];
+  var isRestoringHistoryState = false;
+  var pendingGizmoSnapshot = null;
+  var pendingSliderSnapshot = null;
   var scene = new Scene();
   scene.background = new Color("#17191e");
   var camera = new PerspectiveCamera(42, 1, 0.01, 500);
@@ -40491,6 +40497,17 @@ void main() {
   var gizmoMode = "translate";
   transformControls.addEventListener("dragging-changed", (event) => {
     controls.enabled = !event.value;
+    if (event.value) {
+      pendingGizmoSnapshot = captureUndoSnapshot(gizmoMode === "rotate" ? "\uBAA8\uB378 \uD68C\uC804" : "\uBAA8\uB378 \uC774\uB3D9");
+    } else if (pendingGizmoSnapshot) {
+      const active = getActiveModel();
+      const prev = pendingGizmoSnapshot.models.find((item) => item.id === active?.id);
+      const changed = active && prev && (active.position.some((v, idx) => Math.abs(v - prev.position[idx]) > 1e-4) || active.rotationDeg.some((v, idx) => Math.abs(v - prev.rotationDeg[idx]) > 0.01));
+      if (changed) {
+        pushUndoSnapshot(pendingGizmoSnapshot);
+      }
+      pendingGizmoSnapshot = null;
+    }
   });
   transformControls.addEventListener("objectChange", () => {
     const active = getActiveModel();
@@ -40604,10 +40621,14 @@ void main() {
       card.addEventListener("click", () => selectPreset(preset));
       dom.presets.appendChild(card);
     }
-    if (!currentState && items.length) selectPreset(items[0]);
+    if (!currentState && items.length) selectPreset(items[0], { skipUndo: true });
     else updatePresetSelection();
   }
-  function selectPreset(preset) {
+  function selectPreset(preset, options = {}) {
+    const { skipUndo = false } = options;
+    if (currentState && !skipUndo && !isRestoringHistoryState) {
+      pushUndoSnapshot("\uD504\uB9AC\uC14B \uBCC0\uACBD");
+    }
     currentState = {
       presetId: preset.id,
       name: preset.name,
@@ -40640,6 +40661,147 @@ void main() {
     if ($("draftRenderButton")) $("draftRenderButton").disabled = disabled;
     if ($("openBatchButton")) $("openBatchButton").disabled = disabled;
     if ($("saveSceneButton")) $("saveSceneButton").disabled = loadedModels.length === 0 || !currentState || !bridge;
+    updateUndoRedoButtons();
+  }
+  function captureUndoSnapshot(label = "\uC791\uC5C5") {
+    if (!currentState) return null;
+    updateCameraReadout();
+    return {
+      label,
+      aspectRatio: $("aspectRatio")?.value || "1:1",
+      activeModelId,
+      state: clone2(currentState),
+      camera: {
+        position: [camera.position.x, camera.position.y, camera.position.z],
+        target: [controls.target.x, controls.target.y, controls.target.z]
+      },
+      models: loadedModels.map((item) => ({
+        id: item.id,
+        url: item.url,
+        fileName: item.fileName,
+        position: [...item.position],
+        rotationDeg: [...item.rotationDeg],
+        animation: clone2(item.animation)
+      }))
+    };
+  }
+  function updateUndoRedoButtons() {
+    const busy = Boolean(batchState?.running) || Boolean(renderStartedAt);
+    if ($("undoButton")) $("undoButton").disabled = busy || undoStack.length === 0;
+    if ($("redoButton")) $("redoButton").disabled = busy || redoStack.length === 0;
+  }
+  function pushUndoSnapshot(snapshotOrLabel) {
+    if (isRestoringHistoryState || !currentState) return;
+    const snapshot = typeof snapshotOrLabel === "string" ? captureUndoSnapshot(snapshotOrLabel) : snapshotOrLabel;
+    if (!snapshot) return;
+    undoStack.push(snapshot);
+    if (undoStack.length > MAX_UNDO_STEPS) {
+      undoStack.shift();
+    }
+    redoStack = [];
+    updateUndoRedoButtons();
+  }
+  function applyUndoSnapshot(snapshot) {
+    if (!snapshot) return;
+    isRestoringHistoryState = true;
+    try {
+      if (snapshot.aspectRatio && aspectSizes[snapshot.aspectRatio]) {
+        $("aspectRatio").value = snapshot.aspectRatio;
+      }
+      currentState = clone2(snapshot.state);
+      const targetIds = snapshot.models.map((item) => item.id);
+      const currentIds = loadedModels.map((item) => item.id);
+      const sameModelSet = targetIds.length === currentIds.length && targetIds.every((id) => currentIds.includes(id));
+      if (sameModelSet) {
+        const byId = new Map(loadedModels.map((item) => [item.id, item]));
+        loadedModels = snapshot.models.map((saved) => {
+          const entry = byId.get(saved.id);
+          entry.position = [...saved.position];
+          entry.rotationDeg = [...saved.rotationDeg];
+          applyModelTransform(entry);
+          return entry;
+        });
+        activeModelId = snapshot.activeModelId && byId.has(snapshot.activeModelId) ? snapshot.activeModelId : loadedModels[0]?.id || null;
+      } else {
+        const targetIdSet = new Set(targetIds);
+        for (let i2 = loadedModels.length - 1; i2 >= 0; i2--) {
+          const item = loadedModels[i2];
+          if (!targetIdSet.has(item.id)) {
+            item.mixer?.stopAllAction();
+            modelRoot.remove(item.group);
+            disposeObject3D(item.group);
+            loadedModels.splice(i2, 1);
+          }
+        }
+        const existingById = new Map(loadedModels.map((item) => [item.id, item]));
+        const missingModels = [];
+        for (const saved of snapshot.models) {
+          const existing = existingById.get(saved.id);
+          if (existing) {
+            existing.position = [...saved.position];
+            existing.rotationDeg = [...saved.rotationDeg];
+            applyModelTransform(existing);
+          } else {
+            missingModels.push(saved);
+          }
+        }
+        activeModelId = snapshot.activeModelId || snapshot.models[0]?.id || null;
+        let remaining = missingModels.length;
+        for (const saved of missingModels) {
+          loadModel(saved.url, saved.fileName, {
+            id: saved.id,
+            position: saved.position,
+            rotationDeg: saved.rotationDeg,
+            animation: saved.animation,
+            skipUndo: true,
+            skipFrame: true,
+            activate: saved.id === activeModelId,
+            onLoaded: () => {
+              remaining -= 1;
+              if (remaining <= 0) {
+                const orderMap = new Map(targetIds.map((id, idx) => [id, idx]));
+                loadedModels.sort((a, b) => (orderMap.get(a.id) ?? 999) - (orderMap.get(b.id) ?? 999));
+                if (snapshot.activeModelId && loadedModels.some((m) => m.id === snapshot.activeModelId)) {
+                  activeModelId = snapshot.activeModelId;
+                } else {
+                  activeModelId = loadedModels[0]?.id || null;
+                }
+                recomputeSceneModelMetrics();
+                syncTransformGizmo();
+              }
+            }
+          });
+        }
+      }
+      updateControlsFromState();
+      updateCameraFov();
+      restoreCamera(snapshot.camera);
+      updatePresetSelection();
+      recomputeSceneModelMetrics();
+      syncAnimationTimeline();
+      syncTransformGizmo();
+      rebuildPreview();
+      updateRenderEnabled();
+    } finally {
+      isRestoringHistoryState = false;
+      updateUndoRedoButtons();
+    }
+  }
+  function performUndo() {
+    if (!undoStack.length || renderStartedAt || batchState?.running) return;
+    const currentSnap = captureUndoSnapshot("\uD604\uC7AC \uC0C1\uD0DC");
+    const previous = undoStack.pop();
+    if (currentSnap) redoStack.push(currentSnap);
+    applyUndoSnapshot(previous);
+    showToast(`\uC2E4\uD589 \uCDE8\uC18C: ${previous.label || "\uC774\uC804 \uC791\uC5C5"}`);
+  }
+  function performRedo() {
+    if (!redoStack.length || renderStartedAt || batchState?.running) return;
+    const currentSnap = captureUndoSnapshot("\uD604\uC7AC \uC0C1\uD0DC");
+    const next = redoStack.pop();
+    if (currentSnap) undoStack.push(currentSnap);
+    applyUndoSnapshot(next);
+    showToast("\uB2E4\uC2DC \uC2E4\uD589\uD588\uC2B5\uB2C8\uB2E4.");
   }
   function getActiveModel() {
     return loadedModels.find((item) => item.id === activeModelId) || loadedModels[0] || null;
@@ -40649,7 +40811,7 @@ void main() {
     const hasModel = Boolean(active);
     const pos = active ? active.position : [0, 0, 0];
     const rot = active ? active.rotationDeg : [0, 0, 0];
-    for (const id of ["modelPosX", "modelPosY", "modelPosZ", "modelRotX", "modelRotY", "modelRotZ", "resetModelPos", "resetModelRot", "clearModelsButton"]) {
+    for (const id of ["modelPosX", "modelPosY", "modelPosZ", "modelRotX", "modelRotY", "modelRotZ", "resetModelPos", "resetModelRot", "clearModelsButton", "duplicateModelButton", "deleteModelButton"]) {
       const el = $(id);
       if (el) el.disabled = !hasModel;
     }
@@ -41501,22 +41663,57 @@ void main() {
     $("miniTimeline").classList.remove("hidden");
     requestAnimationFrame(resizeViewport);
   }
-  function removeModel(id) {
+  function removeModel(id, options = {}) {
+    const { skipUndo = false, announce = true } = options;
     const index = loadedModels.findIndex((item) => item.id === id);
     if (index === -1) return;
+    if (!skipUndo) {
+      pushUndoSnapshot("\uBAA8\uB378 \uC0AD\uC81C");
+    }
     const [removed] = loadedModels.splice(index, 1);
     removed.mixer?.stopAllAction();
     modelRoot.remove(removed.group);
     disposeObject3D(removed.group);
     if (activeModelId === id) {
-      activeModelId = loadedModels[0]?.id || null;
+      activeModelId = loadedModels[Math.min(index, loadedModels.length - 1)]?.id || null;
     }
     recomputeSceneModelMetrics();
     syncAnimationTimeline();
     syncTransformGizmo();
     rebuildPreview();
+    if (announce) {
+      showToast(`'${removed.fileName}' \uC0AD\uC81C\uB428 (Ctrl+Z\uB85C \uBCF5\uAD6C)`);
+    }
   }
-  function clearModels() {
+  function deleteActiveModel() {
+    if (renderStartedAt || batchState?.running) return;
+    const active = getActiveModel();
+    if (!active) return;
+    removeModel(active.id);
+  }
+  function duplicateActiveModel() {
+    if (renderStartedAt || batchState?.running) return;
+    const active = getActiveModel();
+    if (!active) return;
+    pushUndoSnapshot("\uBAA8\uB378 \uBCF5\uC81C");
+    loadModel(active.url, active.fileName, {
+      position: [
+        Number((active.position[0] + 0.6).toFixed(3)),
+        active.position[1],
+        Number((active.position[2] + 0.25).toFixed(3))
+      ],
+      rotationDeg: [...active.rotationDeg],
+      animation: clone2(active.animation),
+      skipUndo: true,
+      skipFrame: true
+    });
+    showToast(`'${active.fileName}' \uBAA8\uB378\uC744 \uBCF5\uC81C\uD588\uC2B5\uB2C8\uB2E4.`);
+  }
+  function clearModels(options = {}) {
+    const { skipUndo = false } = options;
+    if (!skipUndo && loadedModels.length > 0) {
+      pushUndoSnapshot("\uC804\uCCB4 \uBAA8\uB378 \uBE44\uC6B0\uAE30");
+    }
     for (const item of loadedModels) {
       item.mixer?.stopAllAction();
       modelRoot.remove(item.group);
@@ -41530,10 +41727,99 @@ void main() {
     placeDefaultCamera();
     rebuildPreview();
   }
+  function resetSceneToNew() {
+    if (renderStartedAt || batchState?.running) return;
+    if (loadedModels.length > 0 || currentState) {
+      pushUndoSnapshot("\uC0C8 \uC52C \uCD08\uAE30\uD654");
+    }
+    clearModels({ skipUndo: true });
+    if ($("aspectRatio")) $("aspectRatio").value = "1:1";
+    if (presets.length) {
+      selectPreset(presets[0], { skipUndo: true });
+    }
+    placeDefaultCamera();
+    switchView("preview");
+    showToast("\uC0C8 \uC52C\uC73C\uB85C \uCD08\uAE30\uD654\uD588\uC2B5\uB2C8\uB2E4. (Ctrl+Z\uB85C \uBCF5\uAD6C \uAC00\uB2A5)");
+  }
+  function frameActiveOrAllModels() {
+    if (activeView !== "preview") {
+      switchView("preview");
+    }
+    const active = getActiveModel();
+    if (!active?.group) {
+      frameModel();
+      return;
+    }
+    if (loadedModels.length <= 1) {
+      frameModel();
+      return;
+    }
+    active.group.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(active.group);
+    const sphere = box.getBoundingSphere(new Sphere());
+    const focal = Number(currentState?.camera?.focalLengthMm || 65);
+    const [width, height] = aspectSizes[$("aspectRatio").value] || [1080, 1080];
+    const sensorHeight = 36 * height / width;
+    const fovMin = Math.min(2 * Math.atan(36 / (2 * focal)), 2 * Math.atan(sensorHeight / (2 * focal)));
+    const distance = Math.max(sphere.radius, 0.05) / Math.sin(fovMin / 2) * 1.3;
+    const target = sphere.center.clone();
+    const azimuth = MathUtils.degToRad(35);
+    const elevation = MathUtils.degToRad(18);
+    camera.position.set(
+      target.x + distance * Math.cos(elevation) * Math.sin(azimuth),
+      target.y + distance * Math.sin(elevation),
+      target.z + distance * Math.cos(elevation) * Math.cos(azimuth)
+    );
+    controls.target.copy(target);
+    controls.update();
+    updateCameraFov();
+    updateCameraReadout();
+  }
+  function cycleActiveModel(reverse = false) {
+    if (loadedModels.length < 2) return;
+    const currentIdx = Math.max(0, loadedModels.findIndex((item) => item.id === activeModelId));
+    const nextIdx = (currentIdx + (reverse ? -1 : 1) + loadedModels.length) % loadedModels.length;
+    const next = loadedModels[nextIdx];
+    activeModelId = next.id;
+    renderModelList();
+    updateTransformControls();
+    syncTransformGizmo();
+    showToast(`\uC120\uD0DD \uBAA8\uB378 (${nextIdx + 1}/${loadedModels.length}): ${next.fileName}`);
+  }
+  function resetActiveModelPosition() {
+    const active = getActiveModel();
+    if (!active) return;
+    if (active.position.every((v) => Math.abs(v) < 1e-4)) return;
+    pushUndoSnapshot("\uC704\uCE58 \uCD08\uAE30\uD654");
+    active.position = [0, 0, 0];
+    applyModelTransform(active);
+  }
+  function resetActiveModelRotation() {
+    const active = getActiveModel();
+    if (!active) return;
+    if (active.rotationDeg.every((v) => Math.abs(v) < 0.01)) return;
+    pushUndoSnapshot("\uD68C\uC804 \uCD08\uAE30\uD654");
+    active.rotationDeg = [0, 0, 0];
+    applyModelTransform(active);
+  }
   function loadModel(url, fileName, options = {}) {
     if (!url) return;
-    const { cameraSnapshot = null, position = null, rotationDeg = null, replaceAll = false, id = null, animation = null } = options;
+    const {
+      cameraSnapshot = null,
+      position = null,
+      rotationDeg = null,
+      replaceAll = false,
+      id = null,
+      animation = null,
+      skipUndo = false,
+      skipFrame = false,
+      activate = true,
+      onLoaded = null
+    } = options;
     if (replaceAll) {
+      if (!skipUndo && !isRestoringHistoryState && loadedModels.length > 0) {
+        pushUndoSnapshot("\uBAA8\uB378 \uAD50\uCCB4");
+      }
       for (const item of loadedModels) {
         item.mixer?.stopAllAction();
         modelRoot.remove(item.group);
@@ -41560,6 +41846,9 @@ void main() {
         disposeObject3D(inner);
         showToast("\uBAA8\uB378\uC758 \uD06C\uAE30\uAC00 0\uC774\uAC70\uB098 \uC720\uD6A8\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.", true);
         return;
+      }
+      if (!skipUndo && !replaceAll && !isRestoringHistoryState) {
+        pushUndoSnapshot("\uBAA8\uB378 \uBD88\uB7EC\uC624\uAE30");
       }
       inner.scale.setScalar(1 / longest);
       inner.updateMatrixWorld(true);
@@ -41602,16 +41891,20 @@ void main() {
         animation: derivedAnim || { hasAnimation: false, startFrame: 1, endFrame: 1, fps: 24, keyframeCount: 0 }
       };
       loadedModels.push(entry);
-      activeModelId = entry.id;
+      if (activate || !activeModelId) {
+        activeModelId = entry.id;
+      }
       applyModelTransform(entry);
       syncAnimationTimeline();
       if (cameraSnapshot) restoreCamera(cameraSnapshot);
-      else frameModel();
+      else if (!skipFrame) frameModel();
       rebuildPreview();
       setWorkerStatus("\uBAA8\uB378 \uC900\uBE44\uB428");
+      if (typeof onLoaded === "function") onLoaded(entry);
     }, void 0, (error2) => {
       setWorkerStatus("GLB \uB85C\uB4DC \uC2E4\uD328");
       showToast(`GLB \uB85C\uB4DC \uC2E4\uD328: ${error2.message}`, true);
+      if (typeof onLoaded === "function") onLoaded(null);
     });
   }
   function restoreCamera(cameraState) {
@@ -42079,8 +42372,11 @@ void main() {
       dom.customPresets.appendChild(card);
     }
   }
-  function applyCustomPreset(preset) {
+  function applyCustomPreset(preset, options = {}) {
     if (!preset.state) return;
+    if (currentState && !options.skipUndo && !isRestoringHistoryState) {
+      pushUndoSnapshot("\uCEE4\uC2A4\uD140 \uD504\uB9AC\uC14B \uC801\uC6A9");
+    }
     currentState = clone2(preset.state);
     const cameraSnapshot = clone2(currentState.camera);
     currentState.assetUrl = selectedAsset?.url || "";
@@ -42244,6 +42540,9 @@ void main() {
       showToast("\uC7A5\uBA74 \uD328\uD0A4\uC9C0\uC758 \uC2A4\uD29C\uB514\uC624 \uC124\uC815\uC774 \uC62C\uBC14\uB974\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.", true);
       return;
     }
+    if (currentState && (loadedModels.length > 0 || undoStack.length > 0)) {
+      pushUndoSnapshot("\uC52C \uBD88\uB7EC\uC624\uAE30");
+    }
     if (state.aspectRatio && aspectSizes[state.aspectRatio]) {
       $("aspectRatio").value = state.aspectRatio;
     }
@@ -42261,7 +42560,7 @@ void main() {
     };
     const cameraSnapshot = clone2(state.camera);
     const models = Array.isArray(message.models) ? message.models : [];
-    if (!models.length) clearModels();
+    if (!models.length) clearModels({ skipUndo: true });
     models.forEach((model, idx) => {
       loadModel(model.assetUrl, model.fileName, {
         cameraSnapshot,
@@ -42269,7 +42568,8 @@ void main() {
         rotationDeg: model.rotationDeg,
         replaceAll: idx === 0,
         id: model.id || null,
-        animation: model.animation || null
+        animation: model.animation || null,
+        skipUndo: true
       });
     });
     updateControlsFromState();
@@ -42643,17 +42943,61 @@ void main() {
     };
     post("savePreset", { preset: snapshot });
   }
+  function toggleAdvancedPanel() {
+    const button = $("toggleAdvanced");
+    if (!button) return;
+    const isOpen = button.getAttribute("aria-expanded") !== "true";
+    button.setAttribute("aria-expanded", String(isOpen));
+    button.classList.toggle("active", isOpen);
+    $("advancedToggleLabel").textContent = isOpen ? "\uACE0\uAE09 \uC124\uC815 \uB2EB\uAE30" : "\uACE0\uAE09 \uC124\uC815";
+    $("advancedPanel").classList.toggle("hidden", !isOpen);
+    document.querySelector(".main-layout").classList.toggle("advanced-open", isOpen);
+    requestAnimationFrame(resizeViewport);
+  }
+  function openShortcutsModal() {
+    $("shortcutsModal")?.classList.remove("hidden");
+  }
+  function closeShortcutsModal() {
+    $("shortcutsModal")?.classList.add("hidden");
+  }
+  function toggleShortcutsModal() {
+    const modal = $("shortcutsModal");
+    if (!modal) return;
+    modal.classList.toggle("hidden");
+  }
   function setupEvents() {
+    $("newSceneButton")?.addEventListener("click", resetSceneToNew);
     $("openFile").addEventListener("click", () => post("openFile"));
     $("emptyOpenFile").addEventListener("click", () => post("openFile"));
     $("addModelButton").addEventListener("click", () => post("openFile"));
-    $("clearModelsButton").addEventListener("click", clearModels);
+    $("clearModelsButton").addEventListener("click", () => clearModels());
+    $("undoButton")?.addEventListener("click", performUndo);
+    $("redoButton")?.addEventListener("click", performRedo);
+    $("duplicateModelButton")?.addEventListener("click", duplicateActiveModel);
+    $("deleteModelButton")?.addEventListener("click", deleteActiveModel);
+    $("openShortcutsButton")?.addEventListener("click", openShortcutsModal);
+    $("shortcutsClose")?.addEventListener("click", closeShortcutsModal);
+    $("shortcutsModal")?.addEventListener("click", (event) => {
+      if (event.target === $("shortcutsModal")) closeShortcutsModal();
+    });
     const bindTransformInput = (elementId, targetKey, index) => {
-      $(elementId).addEventListener("input", () => {
+      const el = $(elementId);
+      el.addEventListener("pointerdown", () => {
+        if (!pendingSliderSnapshot) {
+          pendingSliderSnapshot = captureUndoSnapshot(targetKey === "rotationDeg" ? "\uBAA8\uB378 \uD68C\uC804" : "\uBAA8\uB378 \uC774\uB3D9");
+        }
+      });
+      el.addEventListener("input", () => {
         const active = getActiveModel();
         if (!active) return;
-        active[targetKey][index] = Number($(elementId).value);
+        active[targetKey][index] = Number(el.value);
         applyModelTransform(active);
+      });
+      el.addEventListener("change", () => {
+        if (pendingSliderSnapshot) {
+          pushUndoSnapshot(pendingSliderSnapshot);
+          pendingSliderSnapshot = null;
+        }
       });
     };
     bindTransformInput("modelPosX", "position", 0);
@@ -42662,28 +43006,10 @@ void main() {
     bindTransformInput("modelRotX", "rotationDeg", 0);
     bindTransformInput("modelRotY", "rotationDeg", 1);
     bindTransformInput("modelRotZ", "rotationDeg", 2);
-    $("resetModelPos").addEventListener("click", () => {
-      const active = getActiveModel();
-      if (!active) return;
-      active.position = [0, 0, 0];
-      applyModelTransform(active);
-    });
-    $("resetModelRot").addEventListener("click", () => {
-      const active = getActiveModel();
-      if (!active) return;
-      active.rotationDeg = [0, 0, 0];
-      applyModelTransform(active);
-    });
+    $("resetModelPos").addEventListener("click", resetActiveModelPosition);
+    $("resetModelRot").addEventListener("click", resetActiveModelRotation);
     updateTransformControls();
-    $("toggleAdvanced").addEventListener("click", () => {
-      const isOpen = $("toggleAdvanced").getAttribute("aria-expanded") !== "true";
-      $("toggleAdvanced").setAttribute("aria-expanded", String(isOpen));
-      $("toggleAdvanced").classList.toggle("active", isOpen);
-      $("advancedToggleLabel").textContent = isOpen ? "\uACE0\uAE09 \uC124\uC815 \uB2EB\uAE30" : "\uACE0\uAE09 \uC124\uC815";
-      $("advancedPanel").classList.toggle("hidden", !isOpen);
-      document.querySelector(".main-layout").classList.toggle("advanced-open", isOpen);
-      requestAnimationFrame(resizeViewport);
-    });
+    $("toggleAdvanced").addEventListener("click", toggleAdvancedPanel);
     $("animPlayToggle").addEventListener("click", () => {
       if (!sceneAnimation.hasAnimation) return;
       animPlaying = !animPlaying;
@@ -42741,28 +43067,125 @@ void main() {
     });
     window.addEventListener("keydown", (event) => {
       const target = event.target;
-      const isEditing = target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
-      if (!$("batchModal").classList.contains("hidden")) {
-        if (event.key === "Escape") closeBatchModal();
+      const isTextEditing = target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target instanceof HTMLInputElement && !["range", "checkbox", "color", "button"].includes(target.type) || Boolean(target?.isContentEditable);
+      const shortcutsOpen = $("shortcutsModal") && !$("shortcutsModal").classList.contains("hidden");
+      if (shortcutsOpen) {
+        if (event.key === "Escape" || event.key === "F1" || event.key === "?") {
+          event.preventDefault();
+          closeShortcutsModal();
+        }
         return;
       }
-      if (event.code === "Space" && !isEditing || event.ctrlKey && event.key === "Enter") {
+      if (!$("batchModal").classList.contains("hidden")) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeBatchModal();
+        }
+        return;
+      }
+      const mod = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+      if (event.key === "F1" || !mod && !event.altKey && !isTextEditing && (event.key === "?" || event.shiftKey && event.code === "Slash")) {
         event.preventDefault();
-        startRender();
-      } else if (event.ctrlKey && event.key.toLowerCase() === "c" && resultUrl && !isEditing) {
+        toggleShortcutsModal();
+        return;
+      }
+      if (event.key === "Escape") {
+        if (renderStartedAt) {
+          event.preventDefault();
+          post("cancelRender");
+        }
+        return;
+      }
+      if (mod && !event.altKey) {
+        if (!isTextEditing && key === "z" && !event.shiftKey) {
+          event.preventDefault();
+          performUndo();
+        } else if (!isTextEditing && (key === "y" || key === "z" && event.shiftKey)) {
+          event.preventDefault();
+          performRedo();
+        } else if (key === "n" && !event.shiftKey) {
+          event.preventDefault();
+          resetSceneToNew();
+        } else if (key === "o" && event.shiftKey) {
+          event.preventDefault();
+          post("loadScene");
+        } else if (key === "o" && !event.shiftKey) {
+          event.preventDefault();
+          post("openFile");
+        } else if (key === "s" && !event.shiftKey) {
+          event.preventDefault();
+          if (loadedModels.length) saveScene();
+          else saveCurrentState();
+        } else if (key === "s" && event.shiftKey || key === "e" && !event.shiftKey) {
+          event.preventDefault();
+          if (resultUrl) exportImage(false);
+          else showToast("\uB0B4\uBCF4\uB0BC \uB80C\uB354 \uACB0\uACFC\uAC00 \uC544\uC9C1 \uC5C6\uC2B5\uB2C8\uB2E4.");
+        } else if (!isTextEditing && key === "d" && !event.shiftKey) {
+          event.preventDefault();
+          duplicateActiveModel();
+        } else if (!isTextEditing && key === "b" && !event.shiftKey) {
+          event.preventDefault();
+          if (!$("openBatchButton")?.disabled) openBatchModal();
+        } else if (event.key === ",") {
+          event.preventDefault();
+          toggleAdvancedPanel();
+        } else if (!isTextEditing && key === "c" && event.shiftKey) {
+          event.preventDefault();
+          copyS10PresetLink();
+        } else if (!isTextEditing && key === "c" && !event.shiftKey && resultUrl) {
+          event.preventDefault();
+          exportImage(true);
+        } else if (!isTextEditing && key === "v" && !event.shiftKey) {
+          event.preventDefault();
+          requestPasteS10PresetLink();
+        } else if (event.key === "Enter") {
+          event.preventDefault();
+          startRender(false);
+        }
+        return;
+      }
+      if (event.altKey && !mod && !isTextEditing) {
+        if (key === "g") {
+          event.preventDefault();
+          resetActiveModelPosition();
+        } else if (key === "r") {
+          event.preventDefault();
+          resetActiveModelRotation();
+        }
+        return;
+      }
+      if (isTextEditing) return;
+      if (event.code === "Space") {
         event.preventDefault();
-        exportImage(true);
-      } else if (event.ctrlKey && event.key.toLowerCase() === "v" && !isEditing) {
+        startRender(event.shiftKey);
+      } else if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
-        requestPasteS10PresetLink();
-      } else if (!isEditing && (event.key.toLowerCase() === "g" || event.key.toLowerCase() === "w")) {
+        deleteActiveModel();
+      } else if (key === "g" || key === "w") {
         setGizmoMode("translate");
         syncTransformGizmo();
-      } else if (!isEditing && (event.key.toLowerCase() === "r" || event.key.toLowerCase() === "e")) {
+      } else if (key === "r" || key === "e") {
         setGizmoMode("rotate");
         syncTransformGizmo();
-      } else if (event.key === "Escape" && renderStartedAt) {
-        post("cancelRender");
+      } else if (key === "f") {
+        event.preventDefault();
+        frameActiveOrAllModels();
+      } else if (event.key === "Tab" && activeView === "preview" && loadedModels.length > 1) {
+        event.preventDefault();
+        cycleActiveModel(event.shiftKey);
+      } else if (event.key === "1") {
+        if (activeView !== "preview") switchView("preview");
+        setCameraPreset("front");
+      } else if (event.key === "3") {
+        if (activeView !== "preview") switchView("preview");
+        setCameraPreset("threeQuarter");
+      } else if (event.key === "7") {
+        if (activeView !== "preview") switchView("preview");
+        setCameraPreset("top");
+      } else if (event.key === "0") {
+        if (activeView !== "preview") switchView("preview");
+        setCameraPreset("reset");
       }
     });
     bindStudioControls();
