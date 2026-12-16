@@ -96,6 +96,12 @@ New-Item -ItemType Directory -Path $buildRoot -Force | Out-Null
 Add-Type -AssemblyName System.IO.Compression
 
 try {
+    Write-Host "Restoring .NET win-x64 runtime dependencies..."
+    & dotnet restore $project --runtime win-x64
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet restore failed with exit code $LASTEXITCODE."
+    }
+
     Write-Host ("Packing {0} runtime files..." -f $bundleFiles.Count)
     $archiveStream = [System.IO.File]::Open($bundlePath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
     try {

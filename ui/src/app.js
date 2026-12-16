@@ -1224,11 +1224,48 @@ function updatePreviewBackground() {
   renderer.setClearColor(transparent ? "#17191e" : "#17191e", transparent ? 0 : 1);
 }
 
-function updateCameraFov() {
-  const [width, height] = aspectSizes[$("aspectRatio").value] || [1080, 1080];
-  const sensorHeight = 36 * height / width;
-  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(sensorHeight / (2 * Number($("focalLength").value || 65))));
+function syncCameraProjectionAndFrame() {
+  const rect = dom.viewport.getBoundingClientRect();
+  if (rect.width < 1 || rect.height < 1) return;
+  const viewportAspect = rect.width / rect.height;
+  const ratioKey = $("aspectRatio")?.value || "1:1";
+  const [renderW, renderH] = aspectSizes[ratioKey] || [1080, 1080];
+  const renderAspect = renderW / renderH;
+  const focal = Math.max(12, Number($("focalLength")?.value || currentState?.camera?.focalLengthMm || 65));
+
+  const halfTanX = 18 / focal;
+  const halfTanY = halfTanX / renderAspect;
+  const frameFill = activeView === "compare" ? 1.0 : 0.88;
+  const requiredHalfTanY = Math.max(halfTanY, halfTanX / viewportAspect);
+  const viewHalfTanY = requiredHalfTanY / frameFill;
+  const viewHalfTanX = viewHalfTanY * viewportAspect;
+
+  camera.aspect = viewportAspect;
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(viewHalfTanY));
   camera.updateProjectionMatrix();
+
+  const overlay = $("cameraFrameOverlay");
+  const box = $("cameraFrameBox");
+  const label = $("cameraFrameLabel");
+  if (overlay && box) {
+    overlay.classList.toggle("hidden", activeView !== "preview");
+    let frameWidth = rect.width * (halfTanX / viewHalfTanX);
+    let frameHeight = rect.height * (halfTanY / viewHalfTanY);
+    const maxW = Math.max(24, rect.width - 12);
+    const maxH = Math.max(24, rect.height - 12);
+    const clampScale = Math.min(1, maxW / frameWidth, maxH / frameHeight);
+    frameWidth *= clampScale;
+    frameHeight *= clampScale;
+    box.style.width = `${frameWidth.toFixed(1)}px`;
+    box.style.height = `${frameHeight.toFixed(1)}px`;
+    if (label) {
+      label.textContent = `CAMERA ${ratioKey}`;
+    }
+  }
+}
+
+function updateCameraFov() {
+  syncCameraProjectionAndFrame();
 }
 
 function frameModel() {
@@ -1275,8 +1312,7 @@ function resizeViewport() {
   const rect = dom.viewport.getBoundingClientRect();
   if (rect.width < 1 || rect.height < 1) return;
   renderer.setSize(rect.width, rect.height, false);
-  camera.aspect = rect.width / rect.height;
-  camera.updateProjectionMatrix();
+  syncCameraProjectionAndFrame();
 }
 
 function disposeObject3D(root) {

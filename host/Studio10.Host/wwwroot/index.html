@@ -109,6 +109,11 @@
 
         <div id="viewport" class="viewport" tabindex="0">
           <div id="threeMount" class="viewport-layer"></div>
+          <div id="cameraFrameOverlay" class="camera-frame-overlay" aria-hidden="true">
+            <div id="cameraFrameBox" class="camera-frame-box">
+              <span id="cameraFrameLabel" class="camera-frame-label">CAMERA 1:1</span>
+            </div>
+          </div>
           <div id="renderLayer" class="viewport-layer render-layer hidden">
             <img id="renderImage" alt="Cycles 렌더 결과">
             <video id="renderVideo" class="render-video hidden" controls loop playsinline></video>

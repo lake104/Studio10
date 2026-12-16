@@ -2,11 +2,11 @@
 const SITE_CONFIG = {
   githubOwner: "lake104",
   githubRepo: "Studio10",
-  version: "1.0.0",
-  installerFileName: "Studio10-Setup-1.0.0.exe",
+  version: "1.0.4",
+  installerFileName: "Studio10-Setup-1.0.4.exe",
   installerSizeMb: "495.7 MB",
   portableSizeMb: "457.0 MB",
-  installerSha256: "0c47f5116beeb59216df8480e8a2599597b38b1667ab193e93e42dbb70fb776d",
+  installerSha256: "9dd27daf8c0f7ecb2d6b191d37ca20b593cb89a4e2a5785eff6ece989191232c",
   notionDocsUrl: "https://github.com/lake104/Studio10#readme",
 };
 

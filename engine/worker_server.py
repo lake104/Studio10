@@ -1547,6 +1547,7 @@ def setup_camera(scene, camera_settings, bounds):
     center = bounds["center"]
     camera_data = bpy.data.cameras.new("Studio_Camera")
     camera_data.lens = focal_length
+    camera_data.sensor_fit = "HORIZONTAL"
     camera_data.sensor_width = sensor_width
     camera_data.dof.use_dof = bool(camera_settings.get("dofEnabled", False))
     camera_data.dof.aperture_fstop = float(camera_settings.get("fStop", 2.8))
