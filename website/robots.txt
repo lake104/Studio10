@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lake104.github.io/Studio10/sitemap.xml
